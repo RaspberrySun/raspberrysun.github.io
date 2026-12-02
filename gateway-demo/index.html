@@ -26,7 +26,7 @@
 .workbench{grid-column:1/-1;border-bottom:1px solid #dce2ee;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;color:#13223c;white-space:nowrap}.workbench img{width:24px;height:24px;object-fit:contain}
 .rail,.nav{overflow:auto}.rail{border-right:1px solid #e5e6eb;padding:12px 7px 8px 0;display:grid;align-content:start;gap:6px}
 .rail-item{position:relative;min-width:0;height:58px;border-radius:4px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:10px;line-height:1.35;color:#4e5056;text-align:center;text-decoration:none;padding:5px 0}
-.rail-item:is(a,button):hover,.rail-item[aria-current]{background:#f3f5fc;color:#30333a}.rail-icon{width:17px;height:18px;object-fit:contain}.rail-new{position:absolute;top:9px;right:1px;width:18.67px;height:8px;border-radius:2px;background:#fff;box-shadow:0 2px 4px #afb0c433;display:grid;place-items:center}.rail-new span{color:transparent;background:linear-gradient(90deg,#1e47e9,#9017e5);background-clip:text;font-size:8px;font-weight:500;line-height:1}
+.rail-item:is(a,button):hover,.rail-item[aria-current]{background:#f3f5fc;color:#30333a}.rail-icon{width:17px;height:18px;object-fit:contain}
 .nav{display:grid;align-content:start;gap:4px;padding:22px 12px}
 .nav button{background:none;border-radius:4px;width:100%;padding:8px 9px;text-align:left;color:#3d3f45;font-weight:400;line-height:1.5;min-height:37px;white-space:nowrap}
 .nav button:hover,.nav button[aria-current]{background:#f3f5fc;color:#30333a}.nav button[aria-current]{font-weight:500}
@@ -57,9 +57,9 @@ dialog{margin:0 0 0 auto;height:100%;max-height:none;width:min(515px,100%);max-w
 .packages{padding:24px 24px 12px;display:flex;align-items:center;gap:12px}.smart-panel .tabs{margin:0 24px;padding:0}.smart-panel .toolbar{padding:18px 24px}.smart-panel .search-group{margin-left:0}.smart-panel .smart-intro{margin:14px 24px 0;color:var(--subtle);font-size:13px}.smart-panel .callout{margin:12px 24px}
 @media(max-width:680px){.toolbar,.smart-panel .toolbar{padding:12px}.toolbar .search-group{width:100%;margin-left:0}.toolbar input{width:100%;min-width:0;flex:1}.pagination{padding:12px;gap:6px}}
 </style>
-<link rel="stylesheet" href="scheduler15.css?v=20261202-4">
-<link rel="stylesheet" href="agent-observability.css?v=20261202-4">
-<link rel="stylesheet" href="matching.css?v=20261202-4">
+<link rel="stylesheet" href="scheduler15.css?v=20261202-5">
+<link rel="stylesheet" href="agent-observability.css?v=20261202-5">
+<link rel="stylesheet" href="matching.css?v=20261202-5">
 </head>
 <body>
 <header class="appbar">
@@ -78,7 +78,7 @@ dialog{margin:0 0 0 auto;height:100%;max-height:none;width:min(515px,100%);max-w
 <aside class="side">
   <div class="workbench"><img src="assets/workbench.png" alt=""><span>MoMA工作台</span></div>
   <nav class="rail" aria-label="平台模块">
-    <a href="../" class="rail-item"><img class="rail-icon" src="assets/overview.svg" alt="">概览</a>
+    <button class="rail-item" type="button" data-action="go" data-id="overview" data-overview-shortcut><img class="rail-icon" src="assets/overview.svg" alt="">概览</button>
     <button class="rail-item" type="button" data-action="go" data-id="agent-usage"><img class="rail-icon" src="assets/analysis.svg" alt="">运营分析</button>
     <button class="rail-item" type="button" data-action="go" data-id="overview" aria-current="true"><img class="rail-icon" src="assets/scheduling.svg" alt="">网关调度</button>
   </nav>
@@ -110,10 +110,10 @@ dialog{margin:0 0 0 auto;height:100%;max-height:none;width:min(515px,100%);max-w
 </div>
 <dialog id="detail" aria-labelledby="dialog-title"></dialog>
 <div id="toast" class="toast" role="status"></div>
-<script src="scheduler15.js?v=20261202-4"></script>
-<script src="joey-router.js?v=20261202-4"></script>
-<script src="agent-observability.js?v=20261202-4"></script>
-<script src="matching.js?v=20261202-4"></script>
+<script src="scheduler15.js?v=20261202-5"></script>
+<script src="joey-router.js?v=20261202-5"></script>
+<script src="agent-observability.js?v=20261202-5"></script>
+<script src="matching.js?v=20261202-5"></script>
 <script>
 
 const nav = [...document.querySelectorAll("[data-page]")];
@@ -349,7 +349,7 @@ function renderSchedulerNavigation() {
   document.querySelector("#scheduler-nav").hidden = inAgent;
   document.querySelector("#agent-nav").hidden = !inAgent;
   document.querySelector("#dispatch-nav").setAttribute("aria-label",inAgent ? "运营分析" : "网关调度");
-  for (const button of document.querySelectorAll(".rail [data-action=go], #agent-nav button")) {
+  for (const button of document.querySelectorAll(".rail [data-action=go]:not([data-overview-shortcut]), #agent-nav button")) {
     const id = button.dataset.id;
     const current = button.closest(".rail") ? inAgent === (id==="agent-usage") : id===page || (id==="agent-sessions" && page==="agent-detail");
     if (current) button.setAttribute("aria-current","page");
@@ -382,7 +382,7 @@ function go(next, keyword = "", area = "") {
   listPage = 1;
   render();
   window.scrollTo({top:0});
-  document.querySelector("#page-title").focus();
+  document.querySelector("#page-title").focus({preventScroll:true});
 }
 
 
