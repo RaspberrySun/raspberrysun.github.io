@@ -20,6 +20,8 @@
 .app-scope label select:hover{background:#e4eaf5}
 .app-scope label svg{pointer-events:none;width:13px;height:13px;position:absolute;left:10px;color:#586b8a}
 .app-scope label:has(svg) select{padding-left:27px}
+.app-tools{display:flex;align-items:center;gap:12px;color:#30333a;font-size:13px}
+.app-tool,.app-tool img{width:24px;height:24px;display:block}.app-profile{width:24px;height:24px}.app-caret{width:0;height:0;border:4px solid transparent;border-bottom:0;border-top-color:#3d3f45;margin-left:-5px}
 .shell{min-height:calc(100vh - 48px);display:grid;grid-template-columns:240px minmax(0,1fr)}
 .shell.is-collapsed{grid-template-columns:60px minmax(0,1fr)}
 .side{height:calc(100vh - 48px);position:sticky;top:48px;display:grid;grid-template-columns:60px minmax(0,1fr);grid-template-rows:51px minmax(0,1fr);background:#fff;border-right:1px solid #e5e6eb}
@@ -44,7 +46,7 @@ dialog{margin:0 0 0 auto;height:100%;max-height:none;width:min(515px,100%);max-w
 @media(max-width:1250px){main{padding-inline:20px}.table td,.table th{padding-inline:12px}.dashboard{grid-template-columns:minmax(0,2.25fr) minmax(218px,1fr)}}
 @media(max-width:1120px){.dashboard{grid-template-columns:minmax(0,1fr)}.event-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
 @media(max-width:940px){.stations{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.arrow{display:none}.kpi{padding:11px}.shell{grid-template-columns:215px minmax(0,1fr)}.nav{padding-inline:8px}}
-@media(max-width:680px){.appbar{padding-inline:10px}.appbar-leading{gap:10px}.app-logo{width:112px}.shell,.shell.is-collapsed{display:block}.nav-collapse{display:none}.side{position:static;height:auto;display:block;border-right:0;border-bottom:1px solid var(--line)}.workbench{min-height:44px;justify-content:flex-start;padding-inline:13px}.rail{display:flex;padding:5px 8px;border-right:0;border-bottom:1px solid var(--line);gap:5px}.rail-item{flex:0 0 auto;min-width:53px;height:43px}.rail-icon{width:15px;height:15px}.nav{grid-template-columns:repeat(4,minmax(0,1fr));padding:5px 7px;gap:3px}.nav button{text-align:center;white-space:normal;font-size:11px;padding:6px 2px;min-height:32px}.topbar{height:46px;padding-inline:13px}main{padding:15px 12px 25px}.heading{align-items:flex-start;flex-direction:column;gap:10px;margin-bottom:14px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kpi small{font-size:11px}.event-list{grid-template-columns:1fr;gap:0}.sample{display:none}.drawer-body,.drawer-head,.drawer-footer{padding-inline:15px}}
+@media(max-width:680px){.appbar{padding-inline:10px}.appbar-leading{gap:10px}.app-logo{width:112px}.app-tools{display:none}.shell,.shell.is-collapsed{display:block}.nav-collapse{display:none}.side{position:static;height:auto;display:block;border-right:0;border-bottom:1px solid var(--line)}.workbench{min-height:44px;justify-content:flex-start;padding-inline:13px}.rail{display:flex;padding:5px 8px;border-right:0;border-bottom:1px solid var(--line);gap:5px}.rail-item{flex:0 0 auto;min-width:53px;height:43px}.rail-icon{width:15px;height:15px}.nav{grid-template-columns:repeat(4,minmax(0,1fr));padding:5px 7px;gap:3px}.nav button{text-align:center;white-space:normal;font-size:11px;padding:6px 2px;min-height:32px}.topbar{height:46px;padding-inline:13px}main{padding:15px 12px 25px}.heading{align-items:flex-start;flex-direction:column;gap:10px;margin-bottom:14px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kpi small{font-size:11px}.event-list{grid-template-columns:1fr;gap:0}.sample{display:none}.drawer-body,.drawer-head,.drawer-footer{padding-inline:15px}}
 .panel.table-panel{overflow:hidden}
 .list-count{font-size:12px;color:var(--subtle);white-space:nowrap}.heading:has(#policy-count){align-items:center;margin-bottom:30px}
 .table.policy-table{min-width:1060px;table-layout:fixed}
@@ -57,9 +59,9 @@ dialog{margin:0 0 0 auto;height:100%;max-height:none;width:min(515px,100%);max-w
 .packages{padding:24px 24px 12px;display:flex;align-items:center;gap:12px}.smart-panel .tabs{margin:0 24px;padding:0}.smart-panel .toolbar{padding:18px 24px}.smart-panel .search-group{margin-left:0}.smart-panel .smart-intro{margin:14px 24px 0;color:var(--subtle);font-size:13px}.smart-panel .callout{margin:12px 24px}
 @media(max-width:680px){.toolbar,.smart-panel .toolbar{padding:12px}.toolbar .search-group{width:100%;margin-left:0}.toolbar input{width:100%;min-width:0;flex:1}.pagination{padding:12px;gap:6px}}
 </style>
-<link rel="stylesheet" href="scheduler15.css?v=20261202-5">
-<link rel="stylesheet" href="agent-observability.css?v=20261202-5">
-<link rel="stylesheet" href="matching.css?v=20261202-5">
+<link rel="stylesheet" href="scheduler15.css?v=20261202-6">
+<link rel="stylesheet" href="agent-observability.css?v=20261202-6">
+<link rel="stylesheet" href="matching.css?v=20261202-6">
 </head>
 <body>
 <header class="appbar">
@@ -72,6 +74,11 @@ dialog{margin:0 0 0 auto;height:100%;max-height:none;width:min(515px,100%);max-w
         <select id="province" aria-label="查看范围"><option value="all">全部省份</option><option>区域 A</option><option>区域 B</option><option>区域 C</option></select>
       </label>
     </div>
+  </div>
+  <div class="app-tools"><span aria-hidden="true">消息</span>
+    <span class="app-tool" aria-hidden="true"><img src="assets/download.png" alt=""></span>
+    <span class="app-tool" aria-hidden="true"><img src="assets/screen.png" alt=""></span>
+    <img class="app-profile" src="assets/profile.svg" alt="" aria-hidden="true"><span class="app-caret" aria-hidden="true"></span>
   </div>
 </header>
 <div class="shell">
@@ -110,10 +117,10 @@ dialog{margin:0 0 0 auto;height:100%;max-height:none;width:min(515px,100%);max-w
 </div>
 <dialog id="detail" aria-labelledby="dialog-title"></dialog>
 <div id="toast" class="toast" role="status"></div>
-<script src="scheduler15.js?v=20261202-5"></script>
-<script src="joey-router.js?v=20261202-5"></script>
-<script src="agent-observability.js?v=20261202-5"></script>
-<script src="matching.js?v=20261202-5"></script>
+<script src="scheduler15.js?v=20261202-6"></script>
+<script src="joey-router.js?v=20261202-6"></script>
+<script src="agent-observability.js?v=20261202-6"></script>
+<script src="matching.js?v=20261202-6"></script>
 <script>
 
 const nav = [...document.querySelectorAll("[data-page]")];

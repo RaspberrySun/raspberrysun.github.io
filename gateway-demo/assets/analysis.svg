@@ -1,1 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#53698a" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16M8 15v-3m5 3V8m5 7v-5"/></svg>
+<svg viewBox="0 0 17.1564 15" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="17.156372" height="15.000000" fill="none" customFrame="#000000">
+	<defs>
+		<linearGradient id="paint_linear_8" x1="3.73154831" x2="11.6051941" y1="0.250778675" y2="15.228838" gradientUnits="userSpaceOnUse">
+			<stop stop-color="rgb(155,168,200)" offset="0" stop-opacity="1" />
+			<stop stop-color="rgb(177,190,222)" offset="1" stop-opacity="0.699999988" />
+		</linearGradient>
+	</defs>
+	<g id="组合 6406">
+		<path id="矢量 464" d="M12.184 0L4.97222 0C4.62383 0 4.30058 0.181274 4.11894 0.478577L0.14673 6.97858C-0.0488286 7.29865 -0.0488286 7.70135 0.14673 8.02142L4.11894 14.5214C4.30058 14.8187 4.62383 15 4.97222 15L12.184 15C12.5324 15 12.8556 14.8187 13.0372 14.5214L17.0095 8.02142C17.2053 7.70135 17.2053 7.29865 17.0095 6.97858L13.0372 0.478577C12.8556 0.181274 12.5324 0 12.184 0ZM8.57822 3.75L4.82818 9.58331L12.3283 9.58331L8.57822 3.75Z" fill="url(#paint_linear_8)" fill-rule="evenodd" />
+	</g>
+</svg>
