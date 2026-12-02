@@ -428,7 +428,7 @@ function observationTopology(sessions) {
   const modelPicker = observationSelect("topologyModel","拓扑模型 API",[["","全部模型"],...observationModelNames.map(value=>[value,value])],topologyModel);
   return observationPanel("调用拓扑","按调用记录连接调用入口、Agent 和模型",routes.size ?
     `<div class="obs-topology"><h3>调用入口</h3><span></span><h3>Agent</h3><span></span><h3>模型 API</h3>${rows}</div>` :
-    observationEmpty(),`<div class="obs-topology-filters">${entryPicker}${modelPicker}</div>`,"obs-wide");
+    observationEmpty(),`<div class="obs-topology-filters">${entryPicker}${modelPicker}</div>`);
 }
 function observationAgentFocus(sessions) {
   const counts = new Map();
@@ -508,7 +508,7 @@ function observationUsage() {
     + observationFilters()+observationJourney()+observationKpis(kpis)
     + `<div class="obs-primary-grid">${observationAgentFocus(sessions)}${observationModelComparison(ranked,calls.length,total.tokens)}</div>`
     + `<div class="obs-grid obs-usage-grid">${observationTrend(sessions)}${observationTopology(sessions)}
-    <div class="obs-usage-side">${observationBreakdown(sessions,total)}${observationPanel("用量洞察","基于所选条件自动汇总",insights)}</div></div>`
+    ${observationBreakdown(sessions,total)}${observationPanel("用量洞察","基于所选条件自动汇总",insights,"","obs-usage-insights")}</div>`
     + observationPanel("Agent 列表","缓存命中率为缓存输入 Token 占全部输入 Token 的比例。",wrapTable(["Agent","会话数","模型调用","总 Token","缓存命中率","错误率","Fallback 率","P95 模型耗时","操作"],agentRows,"obs-table"),"","obs-agent-list");
 }
 function observationSessionSummary(session) {

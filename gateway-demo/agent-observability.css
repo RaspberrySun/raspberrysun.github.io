@@ -32,8 +32,9 @@
 .obs-switch { display: flex; flex-wrap: wrap; flex: none; }
 .obs-switch button { white-space: nowrap; }
 
-.obs-usage-grid { align-items: start; }
-.obs-usage-side { display: grid; gap: 14px; min-width: 0; }
+.obs-usage-grid { align-items: start; --obs-list-height: clamp(370px,60vh,528px); }
+.obs-usage-grid :is(.obs-topology,.obs-ranking) { max-height: var(--obs-list-height); overflow-y: auto; }
+.obs-usage-insights { grid-column: 1 / -1; }
 .obs-trend { grid-column: 1 / -1; --obs-call-line: #233e68; }
 .obs-trend .panel-head { padding-bottom: 11px; }
 .obs-trend-legend, .obs-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; padding: 0 16px 11px; font-size: 11px; color: var(--muted); }
@@ -102,10 +103,10 @@
 .obs-ranking li > div > span { font-size: 11px; color: var(--subtle); }
 .obs-meter { display: block; height: 6px; background: #e8eef8; border-radius: 10px; overflow: hidden; }
 .obs-meter > :is(span,i) { display: block; height: 100%; border-radius: inherit; background: #6a96ef; }
-.obs-insights li { padding: 11px 11px 11px 13px; border: 1px solid #dbe7f8; border-left: 3px solid #7a9fef; border-radius: 4px; background: #f8faff; }
-.obs-insights li + li { margin-top: 9px; }
+.obs-insights { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(218px,100%),1fr)); gap: 9px; }
+.obs-insights li { display: flex; flex-direction: column; align-items: start; min-width: 0; padding: 11px 11px 11px 13px; border: 1px solid #dbe7f8; border-left: 3px solid #7a9fef; border-radius: 4px; background: #f8faff; overflow-wrap: anywhere; }
 .obs-insights p { color: var(--subtle); font-size: 12px; margin: 4px 0 5px; }
-.obs-insights .link { font-size: 12px; }
+.obs-insights .link { margin-top: auto; font-size: 12px; }
 
 .obs-topology {
   display: grid;
@@ -153,6 +154,7 @@
 }
 @media (max-width: 880px) {
   .obs-grid { grid-template-columns: minmax(0,1fr); }
+  .obs-usage-grid { --obs-list-height: 370px; }
 }
 @media (max-width: 680px) {
   #agent-nav > strong { padding: 0 4px; }
@@ -307,8 +309,6 @@
   .obs-loop-events summary { grid-template-columns: minmax(80px,1fr) auto; }
   .obs-loop-events summary strong { grid-column: 1/-1; grid-row: 2; }
 }
-
-.obs-topology { max-height: 370px; overflow-y: auto; }
 
 .obs-journey {
   display: grid;
