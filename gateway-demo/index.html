@@ -45,13 +45,10 @@ dialog{margin:0 0 0 auto;height:100%;max-height:none;width:min(515px,100%);max-w
 .pagination{display:flex;gap:12px;align-items:center;justify-content:flex-end;padding:18px 20px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;flex-wrap:wrap}.pagination>span:first-child{margin-right:auto}.pagination select{width:86px}
 .packages{padding:24px 24px 12px;display:flex;align-items:center;gap:12px}.smart-panel .tabs{margin:0 24px;padding:0}.smart-panel .toolbar{padding:18px 24px}.smart-panel .search-group{margin-left:0}.smart-panel .smart-intro{margin:14px 24px 0;color:var(--subtle);font-size:13px}.smart-panel .callout{margin:12px 24px}
 @media(max-width:680px){.toolbar,.smart-panel .toolbar{padding:12px}.toolbar .search-group{width:100%;margin-left:0}.toolbar input{width:100%;min-width:0;flex:1}.pagination{padding:12px;gap:6px}}
-.topbar-controls{display:flex;align-items:center;gap:16px;margin-left:auto}
-.app-note{font-size:12px;color:var(--subtle);white-space:nowrap}
-@media(max-width:680px){.topbar-controls{gap:8px}.app-note{font-size:11px}}
 </style>
-<link rel="stylesheet" href="scheduler15.css">
-<link rel="stylesheet" href="agent-observability.css">
-<link rel="stylesheet" href="matching.css">
+<link rel="stylesheet" href="scheduler15.css?v=20261202-3">
+<link rel="stylesheet" href="agent-observability.css?v=20261202-3">
+<link rel="stylesheet" href="matching.css?v=20261202-3">
 </head>
 <body>
 <div class="shell">
@@ -84,18 +81,17 @@ dialog{margin:0 0 0 auto;height:100%;max-height:none;width:min(515px,100%);max-w
 <div class="content">
   <header class="topbar">
     <span class="section-title" id="section-title">调度总览</span>
-    <div class="topbar-controls"><span class="app-note">公开演示 · 模拟数据</span>
-    <label class="scope" for="province"><span>查看范围</span><select id="province" aria-label="查看范围"><option value="all">全部区域</option><option>区域 A</option><option>区域 B</option><option>区域 C</option></select></label></div>
+    <label class="scope" for="province"><span>查看范围</span><select id="province" aria-label="查看范围"><option value="all">全部区域</option><option>区域 A</option><option>区域 B</option><option>区域 C</option></select></label>
   </header>
   <main id="main"></main>
 </div>
 </div>
 <dialog id="detail" aria-labelledby="dialog-title"></dialog>
 <div id="toast" class="toast" role="status"></div>
-<script src="scheduler15.js"></script>
-<script src="joey-router.js"></script>
-<script src="agent-observability.js"></script>
-<script src="matching.js"></script>
+<script src="scheduler15.js?v=20261202-3"></script>
+<script src="joey-router.js?v=20261202-3"></script>
+<script src="agent-observability.js?v=20261202-3"></script>
+<script src="matching.js?v=20261202-3"></script>
 <script>
 
 const nav = [...document.querySelectorAll("[data-page]")];
