@@ -1,0 +1,80 @@
+.cap-matching { margin-bottom: 15px; }
+.cap-matching .panel-head, .cap-rule-list .panel-head { flex-wrap: wrap; }
+.cap-filter { display: grid; gap: 4px; min-width: 126px; }
+.cap-filter > span { font-size: 12px; color: var(--muted); }
+.cap-board-scroll { overflow-x: auto; }
+.cap-board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2,minmax(220px,304px));
+  justify-content: space-between;
+  gap: 96px;
+  min-width: 660px;
+  padding: 16px 28px 18px;
+  border-block: 1px solid var(--line);
+  background-color: #f3f7fc;
+  background-image: linear-gradient(90deg,#d9e5f380 1px,transparent 1px),linear-gradient(#d9e5f380 1px,transparent 1px);
+  background-size: 24px 24px;
+}
+.cap-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cap-column { position: relative; min-width: 0; }
+.cap-column > h3 { margin-bottom: 10px; color: var(--muted); font-size: 12px; font-weight: 650; }
+.cap-nodes { display: grid; gap: 10px; }
+.cap-node {
+  position: relative;
+  min-width: 0;
+  padding: 9px 13px;
+  border: 1px solid #cbd9eb;
+  border-radius: 5px;
+  background: var(--surface);
+}
+.cap-node :is(header,.cap-node-info) { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 3px 10px; }
+.cap-node h3 { font-size: 13px; font-weight: 650; }
+.cap-user-id { display: flex; gap: 6px; margin-top: 4px; font-size: 11px; color: var(--subtle); }
+.cap-user-id b, .cap-identifier { font-variant-numeric: tabular-nums; }
+.cap-user-id b { color: var(--muted); font-weight: 600; }
+.cap-node { min-height: 81px; }
+.cap-provider { display: flex; flex-direction: column; justify-content: center; }
+.cap-node-info { margin-top: 3px; font-size: 11px; color: var(--subtle); }
+.cap-node-info .link { white-space: nowrap; }
+.cap-grade { display: inline-flex; width: fit-content; padding: 2px 6px; border-radius: 4px; background: #eef2f8; color: #455873; font-size: 11px; white-space: nowrap; }
+.cap-grade:is([data-grade=priorityCustomer],[data-grade=standardPool]) { background: #e7efff; color: #224f9c; }
+.cap-grade[data-grade=performancePool] { background: #e2f4ef; color: #176354; }
+.cap-grade[data-grade=premium] { background: #ecedf9; color: #4a4d91; }
+.cap-grade:is([data-grade=consumer],[data-grade=basic]) { background: #fbf1dd; color: #845400; }
+.cap-port {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: transparent;
+  z-index: 1;
+}
+.cap-customer .cap-port { right: -15px; cursor: grab; touch-action: none; }
+.cap-provider .cap-port { left: -15px; }
+.cap-is-dragging .cap-customer .cap-port { cursor: grabbing; }
+.cap-port::after { content: ""; width: 11px; height: 11px; border: 2px solid #4c7bc9; border-radius: 50%; background: white; }
+.cap-port:is(:hover,[aria-pressed=true])::after, .cap-provider[data-drop-target] .cap-port::after { background: #4c7bc9; box-shadow: 0 0 0 3px #d5e5ff; }
+.cap-has-selection .cap-provider:hover, .cap-provider[data-drop-target], .cap-customer:has(.cap-port[aria-pressed=true]) {
+  border-color: #75a0e5;
+  background: #f8fbff;
+}
+.cap-is-dragging { user-select: none; }
+.cap-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 10px 17px; color: var(--muted); font-size: 12px; }
+.cap-legend i { display: inline-block; width: 18px; margin-right: 6px; border-top: 2px solid #4c7bc9; vertical-align: middle; }
+.cap-legend .cap-legend-deny { border-top: 2px dashed #c45c60; }
+.cap-selection { color: var(--blue-deep); margin-left: auto; }
+.cap-rule-list .table :is(th,td) { padding: 10px 13px; white-space: nowrap; }
+.cap-rule-list .table td small { margin-top: 4px; }
+.cap-rule-list .actions { flex-wrap: nowrap; }
+.cap-form { display: grid; gap: 12px; }
+.cap-form:has(select[name=mode] option[value=deny]:checked) .cap-priority { display: none; }
+@media (max-width: 680px) {
+  .cap-matching .panel-head, .cap-rule-list .panel-head { padding-inline: 12px; }
+  .cap-selection { margin-left: 0; }
+}

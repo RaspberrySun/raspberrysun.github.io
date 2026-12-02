@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>客户与算力匹配 · RaspberrySun</title>
+<meta name="description" content="客户与算力匹配交互演示，使用模拟租户、算力节点和调度规则。">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="matching.css">
+<script defer src="matching.js"></script>
+<script defer src="runtime.js"></script>
+</head>
+<body>
+<header class="appbar">
+  <div class="appbar-inner">
+    <a class="brand" href="../">RaspberrySun</a>
+    <span class="app-context">网关调度演示</span>
+    <span class="data-label">模拟数据</span>
+  </div>
+</header>
+<div class="workspace">
+  <div class="workspace-bar">
+    <nav aria-label="调度配置">
+      <button type="button" data-action="public-match" aria-current="page">客户与算力匹配</button>
+      <button type="button" data-action="public-records">执行记录</button>
+    </nav>
+    <label>查看范围 <select id="scope"><option value="all">全部区域</option><option>区域 A</option><option>区域 B</option><option>区域 C</option></select></label>
+  </div>
+  <main id="main"></main>
+</div>
+<dialog id="detail" aria-labelledby="dialog-title"></dialog>
+<div id="toast" role="status" class="toast"></div>
+</body>
+</html>
