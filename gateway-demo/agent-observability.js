@@ -226,7 +226,7 @@ function observationHeader(title, copy, buttons="") {
 }
 function observationJourney() {
   const {agent,model,date,dateEnd,sort}=observationState;
-  const scope=province==="all" ? "全局（全部区域）" : scopeLabel(province);
+  const scope=province==="all" ? "全局（全部省份）" : scopeLabel(province);
   const current=page==="agent-usage" ? "identity" : "sessions";
   const modelName=page!=="agent-usage" && model ? observationModelLabel(model) : "请求占比 · Token 占比";
   const steps=[
