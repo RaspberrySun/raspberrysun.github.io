@@ -3,33 +3,906 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>客户与算力匹配 · RaspberrySun</title>
-<meta name="description" content="客户与算力匹配交互演示，使用模拟租户、算力节点和调度规则。">
+<title>网关调度与 Agent 会话观测 · RaspberrySun</title>
+<meta name="description" content="交互演示涵盖全局流量调度、客户与算力匹配和 Agent 会话观测。">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css">
+<style>
+:root{color-scheme:light;--bg:#f2f5fa;--surface:#fff;--ink:#1d2129;--muted:#4e5969;--subtle:#637084;--line:#e8edf4;--blue:#165dff;--blue-deep:#134fda;--blue-bg:#eaf1ff;--green:#13704e;--green-bg:#e8f6ee;--amber:#8a500a;--amber-bg:#fff2db;--red:#a92c32;--red-bg:#fcecee;--radius:9px;--font:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;--mono:"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 var(--font)}button,input,select,textarea{font:inherit;color:inherit}button,select{cursor:pointer}button{border:0}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #6e9bfa;outline-offset:3px}button:disabled{cursor:not-allowed;opacity:.55}h1,h2,h3,p{margin:0}h1{font-size:20px;line-height:1.4}h2{font-size:16px;line-height:1.4}h3{font-size:14px}small{font-size:12px}.muted{color:var(--muted)}.subtle{color:var(--subtle)}.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}.nowrap{white-space:nowrap}
+.appbar{height:40px;background:#fff;border-bottom:1px solid #e5e6eb;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 24px;position:sticky;top:0;z-index:2}
+.app-logo{display:block;width:139px;height:20px}.app-tools{display:flex;align-items:center;gap:12px;color:#30333a;font-size:13px}.app-note{font-size:12px;color:var(--subtle);margin-right:6px}
+.app-tool,.app-tool img{width:24px;height:24px;display:block}.app-profile{width:24px;height:24px}.app-caret{width:0;height:0;border:4px solid transparent;border-bottom:0;border-top-color:#3d3f45;margin-left:-5px}
+.shell{min-height:calc(100vh - 40px);display:grid;grid-template-columns:240px minmax(0,1fr)}
+.shell.is-collapsed{grid-template-columns:60px minmax(0,1fr)}
+.side{height:calc(100vh - 40px);position:sticky;top:40px;display:grid;grid-template-columns:60px minmax(0,1fr);grid-template-rows:51px minmax(0,1fr);background:#fff;border-right:1px solid #e5e6eb}
+.workbench{grid-column:1/-1;border-bottom:1px solid #dce2ee;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;color:#13223c;white-space:nowrap}.workbench img{width:24px;height:24px;object-fit:contain}
+.rail,.nav{overflow:auto}.rail{border-right:1px solid #e5e6eb;padding:12px 7px 8px 0;display:grid;align-content:start;gap:6px}
+.rail-item{position:relative;min-width:0;height:58px;border-radius:4px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:10px;line-height:1.35;color:#4e5056;text-align:center;text-decoration:none;padding:5px 0}
+.rail-item:is(a,button):hover,.rail-item[aria-current]{background:#f3f5fc;color:#30333a}.rail-icon{width:17px;height:18px;object-fit:contain}.rail-new{position:absolute;top:9px;right:1px;width:18.67px;height:8px;border-radius:2px;background:#fff;box-shadow:0 2px 4px #afb0c433;display:grid;place-items:center}.rail-new span{color:transparent;background:linear-gradient(90deg,#1e47e9,#9017e5);background-clip:text;font-size:8px;font-weight:500;line-height:1}
+.nav{display:grid;align-content:start;gap:4px;padding:22px 12px}
+.nav button{background:none;border-radius:4px;width:100%;padding:8px 9px;text-align:left;color:#3d3f45;font-weight:400;line-height:1.5;min-height:37px;white-space:nowrap}
+.nav button:hover,.nav button[aria-current]{background:#f3f5fc;color:#30333a}.nav button[aria-current]{font-weight:500}
+.nav-collapse{position:absolute;left:100%;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:13px;height:60px;border-radius:0 8px 8px 0;background:#fff;color:#435374;padding:0;z-index:1}.nav-collapse:hover{color:var(--blue)}
+.nav-collapse::before{content:"";width:0;height:0;border:5px solid transparent;border-right-color:currentColor;border-left:0}
+.is-collapsed .side{grid-template-columns:60px}.is-collapsed .nav,.is-collapsed .workbench span{display:none}.is-collapsed .nav-collapse::before{transform:rotate(180deg)}
+.content{min-width:0}.topbar{height:60px;background:white;padding:9px 21px;display:flex;align-items:center;justify-content:space-between;gap:14px}.section-title{font-size:16px;font-weight:600}.scope{display:flex;gap:10px;align-items:center;color:var(--muted);font-size:12px}.scope select{min-width:100px}
+main{min-width:0;padding:24px 20px 32px 25px}.heading{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;margin-bottom:27px}.heading p{color:#637084;margin-top:9px;font-size:12px}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.btn{background:#fff;border:1px solid #c9d4e6;border-radius:4px;padding:7px 14px;min-height:36px;font-weight:400;color:var(--muted);white-space:nowrap}.btn:hover:not(:disabled){border-color:#94b8ff;color:var(--blue)}.primary{background:var(--blue);border-color:var(--blue);color:#fff}.btn.primary:hover:not(:disabled){background:#4080ff;border-color:#4080ff;color:white}.link{background:none;color:var(--blue);padding:0;font-weight:400;white-space:nowrap}.link:hover{text-decoration:underline}.field,select,input,textarea{border:1px solid #cbd6e5;background:#fff;border-radius:4px;padding:7px 10px;min-height:36px}textarea{width:100%;resize:vertical}input[type=number]{width:100%}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:16px}.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;min-width:0}.kpi dt{color:var(--muted);font-weight:600;font-size:12px}.kpi dd{margin:4px 0 3px;font:650 25px/1.2 var(--font);font-variant-numeric:tabular-nums}.kpi small{color:var(--subtle)}.kpi .warn{color:var(--amber)}.kpi .good{color:var(--green)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);min-width:0}.panel-head{padding:16px 17px;display:flex;justify-content:space-between;gap:10px;align-items:center}.panel-head p{margin-top:3px;color:var(--subtle);font-size:12px}.flow{margin-bottom:16px}.flow .panel-head{padding-bottom:13px}.sample{color:var(--subtle);font-size:12px;white-space:nowrap}.stations{display:grid;grid-template-columns:minmax(0,.93fr) 20px minmax(0,1fr) 20px minmax(0,1fr) 20px minmax(0,1.13fr);align-items:stretch;padding:0 17px 17px}.node{min-width:0;border:1px solid #dce5f2;border-radius:4px;background:#f7f8fb;padding:11px 12px;display:grid;align-content:start;gap:4px}.node:last-child{background:#f4f7ff;border-color:#dbe5ff}.node-label{font-size:11px;color:var(--subtle);font-weight:650}.node b{font-size:14px;overflow-wrap:anywhere}.node small{color:var(--muted)}.arrow{color:#526d98;text-align:center;align-self:center;font-size:16px}.split{display:flex;overflow:hidden;height:6px;background:#ebf0f8;border-radius:99px;gap:2px}.split span{background:#326ce6}.split span:nth-child(2){background:#83a9f1}.split span:nth-child(3){background:#bc790d}.split-legend{display:flex;gap:7px;flex-wrap:wrap;color:var(--muted);font-size:11px;margin-top:5px}.split-legend span{white-space:nowrap}.swatch{display:inline-block;width:6px;height:6px;border-radius:2px;background:#326ce6;margin-right:4px;vertical-align:1px}.swatch.c1{background:#83a9f1}.swatch.c2{background:#bc790d}
+.dashboard{display:grid;grid-template-columns:minmax(0,2.45fr) minmax(235px,1fr);gap:16px;align-items:start}.scroll{overflow:auto}.table{border-collapse:collapse;width:100%;text-align:left}.table th{background:#f3f5fa;color:var(--muted);font-weight:630;font-size:12px;border-block:1px solid var(--line);white-space:nowrap}.table td,.table th{padding:15px 20px;vertical-align:middle}.table td{border-bottom:1px solid #eaf0f6;font-size:13px}.table tbody tr:last-child td{border-bottom:0}.table tbody tr:hover td{background:#fafcff}.table td small{display:block;margin-top:3px}.table td .actions{gap:13px}.table td .split{min-width:88px;max-width:160px}.table td .split-legend{margin-top:4px}.badge{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-size:11px;font-weight:400;padding:3px 8px;border-radius:4px;background:#eff2f7;color:var(--muted)}.badge.green{color:var(--green);background:var(--green-bg)}.badge.amber{color:var(--amber);background:var(--amber-bg)}.badge.red{color:var(--red);background:var(--red-bg)}.badge.blue{color:var(--blue-deep);background:var(--blue-bg)}
+.event-list{list-style:none;margin:0;padding:1px 17px 7px}.event-list li{border-top:1px solid #e8edf5}.event-list button{width:100%;text-align:left;background:none;padding:12px 0;display:grid;gap:4px}.event-list button:hover strong{color:var(--blue-deep)}.event-list .event-line{display:flex;justify-content:space-between;align-items:center;gap:5px}.event-list strong{font-size:13px}.event-list small{color:var(--subtle)}.event-list .detail{color:var(--muted);font-size:12px;overflow-wrap:anywhere}.empty{padding:28px 16px;color:var(--muted);text-align:center}.footer{margin-top:15px;color:var(--subtle);font-size:12px}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:20px}.toolbar input{width:230px;max-width:100%}.toolbar .search-group{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.toolbar .btn{font-size:12px}.btn-icon{width:13px;height:13px;vertical-align:-2px;margin-right:4px}.btn.primary .btn-icon{filter:brightness(0) invert(1)}.tabs{display:flex;gap:20px;padding:0 17px;border-bottom:1px solid var(--line);margin-bottom:14px}.tabs button{padding:10px 1px;background:none;color:var(--muted);border-bottom:2px solid transparent;font-weight:600}.tabs button[aria-pressed=true]{color:var(--blue-deep);border-color:var(--blue)}.callout{margin:0 17px 15px;padding:10px 12px;border-radius:6px;color:#284c84;background:var(--blue-bg);font-size:13px}.callout.warning{color:var(--amber);background:var(--amber-bg)}.callout.danger{color:var(--red);background:var(--red-bg)}
+dialog{margin:0 0 0 auto;height:100%;max-height:none;width:min(515px,100%);max-width:100%;border:0;border-left:1px solid var(--line);padding:0;color:var(--ink);background:var(--surface);box-shadow:-6px 0 24px #142b4926}dialog::backdrop{background:#14254062}.drawer{min-height:100%;display:flex;flex-direction:column}.drawer-head{padding:20px 23px;border-bottom:1px solid var(--line);display:flex;gap:12px;justify-content:space-between;align-items:flex-start;position:sticky;top:0;z-index:1;background:white}.drawer-head small{color:var(--subtle)}.drawer-head h2{font-size:18px;margin-top:4px}.close{background:#fff;border-radius:4px;width:32px;height:32px;display:grid;place-items:center}.close:hover{background:#f3f5fa}.close img{width:17px;height:17px}.drawer-body{padding:18px 23px;display:grid;gap:16px}.drawer-footer{position:sticky;bottom:0;margin-top:auto;padding:14px 23px;background:white;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}.drawer .callout{margin:0}.block{padding:13px;border:1px solid var(--line);border-radius:8px;display:grid;gap:7px}.block h3{margin-bottom:1px}.form-field{display:grid;gap:5px;min-width:0}.form-field>span{font-weight:600}.form-field small{color:var(--subtle)}.field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.pair{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;color:var(--muted);font-size:13px}.pair strong{color:var(--ink);text-align:right}.alloc{display:grid;grid-template-columns:minmax(0,1fr) 86px 88px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #e9edf5}.alloc:last-child{border-bottom:0}.alloc small{display:block;color:var(--subtle)}.alloc input{width:100%;min-width:0}.result-step{padding:8px 0;border-bottom:1px solid #e8edf4;display:grid;gap:2px}.result-step:last-child{border:0}.result-step b{font-size:13px}.result-step small{color:var(--muted)}.error{color:var(--red);font-weight:600}.toast{position:fixed;bottom:25px;right:25px;z-index:4;padding:10px 14px;background:#173359;color:#fff;border-radius:7px;box-shadow:0 4px 18px #1b2f5933}.toast:empty{display:none}[hidden]{display:none!important}
+@media(max-width:1250px){main{padding-inline:20px}.table td,.table th{padding-inline:12px}.dashboard{grid-template-columns:minmax(0,2.25fr) minmax(218px,1fr)}}
+@media(max-width:1120px){.dashboard{grid-template-columns:minmax(0,1fr)}.event-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
+@media(max-width:940px){.stations{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.arrow{display:none}.kpi{padding:11px}.shell{grid-template-columns:215px minmax(0,1fr)}.nav{padding-inline:8px}}
+@media(max-width:680px){.appbar{position:static;padding-inline:13px;height:40px}.app-tools [aria-hidden=true]{display:none}.app-note{font-size:11px}.shell,.shell.is-collapsed{display:block}.nav-collapse{display:none}.side{position:static;height:auto;display:block;border-right:0;border-bottom:1px solid var(--line)}.workbench{display:none}.rail{display:flex;padding:5px 8px;border-right:0;border-bottom:1px solid var(--line);gap:5px}.rail-item{flex:0 0 auto;min-width:53px;height:43px}.rail-icon{width:15px;height:15px}.nav{grid-template-columns:repeat(4,minmax(0,1fr));padding:5px 7px;gap:3px}.nav button{text-align:center;white-space:normal;font-size:11px;padding:6px 2px;min-height:32px}.topbar{min-height:46px;padding-inline:13px}.scope>span{display:none}main{padding:15px 12px 25px}.heading{align-items:flex-start;flex-direction:column;gap:10px;margin-bottom:14px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kpi small{font-size:11px}.event-list{grid-template-columns:1fr;gap:0}.sample{display:none}.drawer-body,.drawer-head,.drawer-footer{padding-inline:15px}}
+.panel.table-panel{overflow:hidden}
+.list-count{font-size:12px;color:var(--subtle);white-space:nowrap}.heading:has(#policy-count){align-items:center;margin-bottom:30px}
+.table.policy-table{min-width:1060px;table-layout:fixed}
+.policy-table th,.policy-table td{padding:18px 20px}.policy-table td{height:110px;vertical-align:top}
+.policy-table th:nth-child(1){width:15.55%}.policy-table th:nth-child(2),.policy-table th:nth-child(3){width:22.67%}.policy-table th:nth-child(4){width:15.07%}.policy-table th:nth-child(5){width:11.37%}
+.policy-table td .actions{gap:9px 14px;align-items:start}.policy-table td .link:disabled{color:#637084;text-decoration:none}
+.route-values{display:grid;gap:5px;overflow-wrap:anywhere}.route-values .fallback-note{color:var(--subtle);font-size:11px}.route-values b{margin-left:5px}
+.policy-table .target-note{margin-top:6px;color:var(--amber)}
+.pagination{display:flex;gap:12px;align-items:center;justify-content:flex-end;padding:18px 20px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;flex-wrap:wrap}.pagination>span:first-child{margin-right:auto}.pagination select{width:86px}
+.packages{padding:24px 24px 12px;display:flex;align-items:center;gap:12px}.smart-panel .tabs{margin:0 24px;padding:0}.smart-panel .toolbar{padding:18px 24px}.smart-panel .search-group{margin-left:0}.smart-panel .smart-intro{margin:14px 24px 0;color:var(--subtle);font-size:13px}.smart-panel .callout{margin:12px 24px}
+@media(max-width:680px){.toolbar,.smart-panel .toolbar{padding:12px}.toolbar .search-group{width:100%;margin-left:0}.toolbar input{width:100%;min-width:0;flex:1}.pagination{padding:12px;gap:6px}}
+.public-brand{display:inline-flex;align-items:center;gap:8px;font-weight:650;font-size:14px;letter-spacing:-.02em;color:#172743;text-decoration:none}
+.public-brand::before,.public-mark{content:"";width:16px;height:16px;border-radius:4px;background:#165dff;flex:none;box-shadow:inset 0 0 0 1px #0c4bd2}
+.public-mark{width:20px;height:20px}
+</style>
+<link rel="stylesheet" href="scheduler15.css">
+<link rel="stylesheet" href="agent-observability.css">
 <link rel="stylesheet" href="matching.css">
-<script defer src="matching.js"></script>
-<script defer src="runtime.js"></script>
 </head>
 <body>
 <header class="appbar">
-  <div class="appbar-inner">
-    <a class="brand" href="../">RaspberrySun</a>
-    <span class="app-context">网关调度演示</span>
-    <span class="data-label">模拟数据</span>
-  </div>
+  <a class="public-brand" href="../">RaspberrySun</a>
+  <span class="app-note">公开演示 · 模拟数据</span>
 </header>
-<div class="workspace">
-  <div class="workspace-bar">
-    <nav aria-label="调度配置">
-      <button type="button" data-action="public-match" aria-current="page">客户与算力匹配</button>
-      <button type="button" data-action="public-records">执行记录</button>
-    </nav>
-    <label>查看范围 <select id="scope"><option value="all">全部区域</option><option>区域 A</option><option>区域 B</option><option>区域 C</option></select></label>
-  </div>
+<div class="shell">
+<aside class="side">
+  <div class="workbench"><i class="public-mark" aria-hidden="true"></i><span>网关工作台</span></div>
+  <nav class="rail" aria-label="平台模块">
+    <a href="../" class="rail-item"><img class="rail-icon" src="assets/overview.svg" alt="">概览</a>
+    <button class="rail-item" type="button" data-action="go" data-id="agent-usage"><img class="rail-icon" src="assets/analysis.svg" alt="">运营分析</button>
+    <button class="rail-item" type="button" data-action="go" data-id="overview" aria-current="true"><img class="rail-icon" src="assets/scheduling.svg" alt="">网关调度</button>
+  </nav>
+  <nav class="nav" id="dispatch-nav" aria-label="二级导航">
+   <div id="agent-nav" class="module-nav" hidden>
+    <strong>Agent 会话观测</strong>
+    <button type="button" data-action="go" data-id="agent-usage">Agent 用量</button>
+    <button type="button" data-action="go" data-id="agent-sessions">会话分析</button>
+   </div>
+   <div id="scheduler-nav" class="module-nav">
+    <button type="button" data-page="overview" aria-current="page">调度总览</button>
+    <button type="button" data-page="framework" aria-controls="scheduler-subnav" aria-expanded="false">全局调度器配置</button>
+    <div class="scheduler-subnav" id="scheduler-subnav" role="group" aria-label="全局调度器配置子模块" hidden>
+      <button type="button" data-action="config-section" data-id="smart">智能调度</button>
+      <button type="button" data-action="config-section" data-id="framework">端点调度</button>
+      <button type="button" data-action="config-section" data-id="capacity">客户与算力匹配</button>
+      <button type="button" data-action="config-section" data-id="failover">容灾与自动切流</button>
+    </div>
+   </div>
+  </nav>
+  <button type="button" class="nav-collapse" data-action="collapse-nav" aria-controls="dispatch-nav" aria-expanded="true" aria-label="收起二级导航"></button>
+</aside>
+<div class="content">
+  <header class="topbar">
+    <span class="section-title" id="section-title">调度总览</span>
+    <label class="scope" for="province"><span>查看范围</span><select id="province" aria-label="查看范围"><option value="all">全部区域</option><option>区域 A</option><option>区域 B</option><option>区域 C</option></select></label>
+  </header>
   <main id="main"></main>
 </div>
+</div>
 <dialog id="detail" aria-labelledby="dialog-title"></dialog>
-<div id="toast" role="status" class="toast"></div>
+<div id="toast" class="toast" role="status"></div>
+<script src="scheduler15.js"></script>
+<script src="joey-router.js"></script>
+<script src="agent-observability.js"></script>
+<script src="matching.js"></script>
+<script>
+
+const nav = [...document.querySelectorAll("[data-page]")];
+const schedulerNav = document.querySelector("#scheduler-subnav");
+const main = document.querySelector("#main");
+const dialog = document.querySelector("#detail");
+const toast = document.querySelector("#toast");
+const schedulerTitle = "全局调度器配置";
+const schedulerSections = {
+  smart:"智能调度",
+  framework:"端点调度",
+  capacity:"客户与算力匹配",
+  failover:"容灾与自动切流",
+  events:"执行记录",
+};
+const pageDescriptions = {
+  overview:"从 GTM 就近接入到推理资源，查看两个入口站点的流量分布、选路和容灾流向。",
+  framework:"管理端点规则与会话路由键策略。",
+  smart:"按套餐配置意图规则、Joey-1 决策模型和候选模型。",
+  capacity:"分别维护客户分类和算力分类，按租户、API Key 与流量等级配置供应商匹配规则。",
+  failover:"按模型管理正常配比，支持集群级或模型级监控、双级保护与渐进切流。",
+  events:"查看调度配置变更和执行结果。",
+};
+const policies = [
+  {id:"demo-reasoning",title:"Demo Reasoning",province:"区域 A",mode:"集群级",state:"切流中",names:["推理集群 A","推理集群 B","转售兜底"],baseline:[70,30,0],live:[50,30,20],target:[40,30,30],threshold:6,severe:14,window:5,observe:12,step:10,recover:5},
+  {id:"demo-general",title:"demo-general",province:"区域 B",mode:"集群级",state:"自动监控",names:["推理集群 B","推理集群 C","转售兜底"],baseline:[60,40,0],live:[60,40,0],threshold:5,severe:15,window:5,observe:15,step:10,recover:5},
+  {id:"demo-text-pro",title:"Demo Text Pro",province:"区域 C",mode:"模型级",state:"手动接管",names:["入口模型","转售兜底"],baseline:[95,5],live:[85,15],threshold:4,severe:10,window:5,observe:15,step:10,recover:5},
+  {id:"demo-text-lite",title:"Demo Text Lite",province:"区域 A",mode:"模型级",state:"自动监控",names:["入口模型","转售兜底"],baseline:[100,0],live:[100,0],threshold:4,severe:10,window:5,observe:15,step:10,recover:5},
+];
+const availableEntries = [
+  {id:"demo-reasoning-plus",province:"区域 A"}, {id:"demo-general-lite",province:"区域 B"}, {id:"demo-mini",province:"区域 C"},
+];
+const rules = [
+  {id:"code",name:"代码与技术问答",priority:90,tokens:"代码, Python, SQL, 报错",description:"代码分析、排错和技术实现请求。",tag:"代码",exclude:"",strategy:"performance",threshold:.65,bonus:.35,penalty:.2},
+  {id:"analysis",name:"分析与总结",priority:60,tokens:"分析, 总结, 比较",description:"总结材料、比较方案或分析数据。",tag:"推理",exclude:"",strategy:"auto",threshold:.55,bonus:.3,penalty:.15},
+  {id:"default",name:"通用对话",priority:0,tokens:"",description:"常规问答和无法归入专门类别的请求。",tag:"",exclude:"",strategy:"cost",threshold:0,bonus:0,penalty:0},
+];
+const models = [
+  {"id":"demo-vision-fast","province":"all","tags":"vision、code、reasoning、translation、summary、creative、document","tier":"中","exchange":24,"kind":"文本","syncMode":"0","preDeductBeans":0,"performance":80},
+  {"id":"demo-language-pro","province":"all","tags":"code、reasoning、translation、summary、creative","tier":"高","exchange":58,"kind":"文本","syncMode":"0","preDeductBeans":0,"performance":88},
+  {"id":"demo-language-fast","province":"all","tags":"vision、code、reasoning、translation、summary、creative","tier":"轻量","exchange":16,"kind":"文本","syncMode":"0","preDeductBeans":0,"performance":72},
+  {"id":"demo-creative","province":"all","tags":"code、reasoning、translation、summary、creative、agent、long_context","tier":"高","exchange":32,"kind":"文本","syncMode":"0","preDeductBeans":0,"performance":88},
+  {"id":"demo-analysis","province":"all","tags":"agent、long_context、code、reasoning","tier":"高","exchange":74,"kind":"文本","syncMode":"0","preDeductBeans":0,"performance":88},
+  {"id":"demo-docs","province":"all","tags":"code、reasoning、summary、creative","tier":"高","exchange":44,"kind":"文本","syncMode":"0","preDeductBeans":0,"performance":88},
+  {"id":"demo-code","province":"all","tags":"code、reasoning、translation、summary、creative、math","tier":"中","exchange":28,"kind":"文本","syncMode":"0","preDeductBeans":0,"performance":80},
+  {"id":"auto","province":"all","tags":"","tier":"","exchange":0.01,"kind":"文本","syncMode":"0","preDeductBeans":0,"performance":75},
+  {"id":"demo-multimodal","province":"all","tags":"vision、code、reasoning、casual","tier":"轻量","exchange":12,"kind":"文本","syncMode":"0","preDeductBeans":0,"performance":72},
+];
+const configuredModelIds = new Set(models.map(model=>model.id));
+const isVirtualModel = name => name.toLowerCase()==="auto";
+const activity = [
+  {id:3,model:"demo-reasoning",province:"区域 A",at:"11:06:24",kind:"自动切流",actor:"自动评估",reason:"推理集群 A 上游 429 占比 9.1%，超过普通阈值 6%。",status:"待发布",from:[50,30,20],to:[40,30,30]},
+  {id:2,model:"demo-text-pro",province:"区域 C",at:"10:48:12",kind:"手动接管",actor:"网关运维",reason:"维护前预分流至转售兜底。",status:"已发布",from:[100,0],to:[85,15]},
+  {id:1,model:"demo-general",province:"区域 B",at:"10:21:06",kind:"渐进回切",actor:"自动评估",reason:"推理集群 B 在试放后连续正常满 15 分钟。",status:"已发布",from:[55,40,5],to:[60,40,0]},
+];
+const matchingHistoryKey = "raspberrysun.gateway-demo.records.v1";
+let matchingHistory = [];
+try {
+  const saved = JSON.parse(localStorage.getItem(matchingHistoryKey) || "[]");
+  if (Array.isArray(saved)) {
+    matchingHistory = saved.slice(0,80).filter(record => record &&
+      ["time","kind","model","province","reason"].every(key => typeof record[key]==="string"));
+  }
+} catch {}
+for (const record of [...matchingHistory].reverse()) {
+  activity.unshift({...record,id:activity[0].id+1,at:record.time,actor:"演示操作员",status:"已执行",capacity:true});
+}
+
+let page = "overview";
+let schedulerOpen = false;
+let province = "all";
+let smartTab = "rules";
+let filter = "";
+let statusFilter = "";
+let eventArea = "";
+let listPage = 1;
+let pageSize = 10;
+let activeOpener;
+let toastTimer;
+let draft = null;
+
+const safe = (value) => String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const strategyNames = {auto:"综合",cost:"成本优先",performance:"性能优先"};
+const tone = {"草稿":"blue","已生效":"green","虚拟入口":"blue","待加入":"blue","待移出":"amber","示例已启用":"green","待调度生效":"amber","调度已生效":"green","调度生效失败":"red","默认配比":"green","自动监控":"green","切流中":"amber","手动接管":"blue","恢复中":"blue","已停用":"","已发布":"green","已执行":"green","待发布":"amber","发布失败":"red","待插件加载":"amber","插件已加载":"green"};
+const badge = (label) => `<span class="badge ${tone[label] || ""}">${safe(label)}</span>`;
+const pct = (values) => values.map(n => n + "%").join(" / ");
+const visible = (data) => data.filter(item => province === "all" || item.province === "all" || item.province === province);
+const scopeLabel = value => value==="all" ? "全部区域" : safe(value);
+const matches = (...fields) => fields.some(field => String(field).toLowerCase().includes(filter.toLowerCase().trim()));
+const policyFor = (id) => policies.find(item => item.id === id);
+const byEvent = (id) => activity.find(item => item.id === Number(id));
+const editBtn = (label, name, id, disabled=false) => `<button type="button" class="link" data-action="${name}" data-id="${safe(id)}"${disabled ? " disabled" : ""}>${label}</button>`;
+const noRows = (count, copy) => `<tr><td colspan="${count}" class="empty">${copy}</td></tr>`;
+const pair = (key, value) => `<div class="pair"><span>${key}</span><strong>${value}</strong></div>`;
+const action = (label, name, id = "", primary = false, disabled=false) => `<button type="button" class="btn${primary ? " primary" : ""}" data-action="${name}" data-id="${safe(id)}"${disabled ? " disabled" : ""}>${label}</button>`;
+const wrapTable = (head, contents, style = "") => `<div class="scroll"><table class="table ${style}"><thead><tr>${head.map(label=>`<th scope="col">${label}</th>`).join("")}</tr></thead><tbody>${contents}</tbody></table></div>`;
+const paginate = items => {
+  const lastPage = Math.max(1,Math.ceil(items.length/pageSize));
+  listPage = Math.min(Math.max(1,listPage),lastPage);
+  return {
+    items:items.slice((listPage-1)*pageSize,listPage*pageSize),
+    footer:`<div class="pagination"><span>共 ${items.length} 条</span>
+      <select id="page-size" aria-label="每页条数">${[5,10,20,50].map(n=>`<option value="${n}" ${n===pageSize ? "selected" : ""}>${n} 条/页</option>`).join("")}</select>
+      <button type="button" class="btn" data-action="prev-page" ${listPage===1 ? "disabled" : ""}>上一页</button>
+      <span aria-label="第 ${listPage} 页，共 ${lastPage} 页">${listPage}</span>
+      <button type="button" class="btn" data-action="next-page" ${listPage===lastPage ? "disabled" : ""}>下一页</button></div>`,
+  };
+};
+
+function announce(message) {
+  clearTimeout(toastTimer);
+  toast.textContent = message;
+  toastTimer = setTimeout(() => {toast.textContent = "";}, 4300);
+}
+function allocation(values, names = []) {
+  return `<div class="split" aria-hidden="true">${values.map((n,i)=>`<span style="flex:${n};${i===values.length-1 ? "background:#bc790d" : ""}" ${n === 0 ? "hidden" : ""}></span>`).join("")}</div>
+    <div class="split-legend mono">${values.map((n,i)=>`<span>${names[i] ? `<i class="swatch c${i === values.length-1 ? 2 : i}"></i>${safe(names[i])} ` : ""}${n}%</span>`).join("")}</div>`;
+}
+function layoutHeader(buttons = "") {
+  const inScheduler = page !== "overview";
+  const records = inScheduler && page!=="events" ? action("执行记录","config-records",page) : "";
+  return `<header class="heading"><div><h1 tabindex="-1" id="page-title">${inScheduler ? schedulerSections[page] : "全局流量调度"}</h1><p>${pageDescriptions[page]}</p></div><div class="actions">${records}${buttons}</div></header>`;
+}
+function toolbar(label, choices = [], lead = "", filters = "") {
+  return `<form class="toolbar" id="search-toolbar">${lead}<div class="search-group">
+    <input id="filter" type="search" aria-label="${label}" placeholder="${label}" value="${safe(filter)}">
+    ${filters}
+    ${choices.length ? `<select id="statusFilter" aria-label="按状态筛选"><option value="">全部状态</option>${choices.map(s=>`<option ${s===statusFilter ? "selected" : ""}>${s}</option>`).join("")}</select>` : ""}
+    <button type="submit" class="btn">搜索</button>${action("刷新","refresh")}
+  </div></form>`;
+}
+function smart() {
+  const isRules = smartTab === "rules";
+  const modelTools = `<form class="toolbar model-toolbar" id="search-toolbar">
+    <input id="filter" type="search" aria-label="按模型名称或标签搜索" placeholder="按模型名称或标签搜索" value="${safe(filter)}">
+    <button type="submit" class="btn">搜索</button><span class="list-count">当前配置 ${configuredModelIds.size} 条</span>
+    <div class="actions">${action("刷新","refresh")}
+      ${action('<img src="assets/plus.svg" class="btn-icon" alt="">新增模型',"model-add","",true,draft?.status==="待插件加载")}</div>
+  </form>`;
+  return layoutHeader(action("调度试算","simulate","",true)) + `<section class="panel table-panel smart-panel">
+    <div class="packages"><span class="btn primary">示例套餐</span>${draft ? badge(draft.status) : ""}</div>
+    <div class="tabs" aria-label="配置类型">
+      ${Object.entries({rules:"意图规则",joey:"Joey-1 决策",models:"模型配置"}).map(([id,label])=>`<button type="button" data-action="tab" data-id="${id}" aria-pressed="${smartTab===id}">${label}</button>`).join("")}
+    </div>
+    ${draft ? `<div class="callout ${draft.status==="待插件加载" ? "warning" : ""}">${draft.status==="待插件加载" ? "配置已保存，试算继续使用插件上次加载的配置。" : "试算已使用本次加载的配置。"} ${draft.status==="待插件加载" ? editBtn("模拟插件加载","load-plugin","") : ""}</div>` : ""}
+    ${smartTab==="joey" ? joeyPanel() : `<p class="smart-intro">${isRules ? "定义意图关键词和语义描述，配置模型能力过滤和打分系数。" : "维护演示候选模型。配置变更在模拟插件加载后生效。"}</p>
+    ${isRules ? toolbar("按意图名称或标签搜索") : modelTools}
+    <div id="results">${smartRows()}</div>`}
+  </section>`;
+}
+function smartRows() {
+  if (smartTab === "rules") {
+    const paging = paginate(rules.filter(r=>matches(r.name,r.tag,r.tokens,r.description)));
+    const rows = paging.items.map(r=>`
+      <tr><td><strong>${safe(r.name)}</strong><small class="subtle">${safe(r.description || "")}</small></td><td>${r.priority}</td><td>${safe(r.tokens || "—")}</td>
+      <td>${safe(r.tag || "不过滤")}</td><td>${safe(r.exclude || "—")}</td><td>${strategyNames[r.strategy]}</td><td>${r.threshold}</td>
+      <td>${editBtn("编辑","rule",r.id)}</td></tr>`).join("");
+    return wrapTable(["意图名称","优先级","关键词","能力标签","排除标签","策略","阈值","操作"],rows || noRows(8,"没有匹配的意图规则。")) + paging.footer;
+  }
+  const pending = draft?.status==="待插件加载";
+  const poolChange = pending && draft.type==="pool" ? draft.values : null;
+  const configured = models.filter(m=>configuredModelIds.has(m.id));
+  if (poolChange?.add) configured.push(poolChange.model);
+  const paging = paginate(configured.filter(m=>matches(m.id,m.tags)));
+  const rows = paging.items.map(m=>`
+    <tr><td><strong class="mono">${safe(m.id)}</strong></td><td>${safe(m.tags || "未配置")}</td><td>${safe(modelTiers[m.tier])}</td>
+    <td class="mono">${displayModelNumber(m.exchange)}</td><td>${safe(m.kind)}</td><td>${m.syncMode==="1" ? "异步" : "同步"}</td>
+    <td class="mono">${m.preDeductBeans===null ? "—" : displayModelNumber(m.preDeductBeans ?? 0)}</td>
+    <td>${badge(poolChange && draft.id===m.id ? (poolChange.add ? "待加入" : "待移出") : isVirtualModel(m.id) ? "虚拟入口" : "已生效")}</td>
+    <td><div class="actions">${editBtn("编辑","model",m.id,pending)} ${editBtn("删除","model-remove",m.id,pending)}</div></td></tr>`).join("");
+  return wrapTable(["模型名称","能力标签","能力等级","每豆兑换单位","模型类型","同步模式","预扣豆数","候选状态","操作"],
+    rows || noRows(9,configuredModelIds.size ? "没有匹配的模型。" : "Auto 候选池暂无模型。"),"model-pool-table") + paging.footer;
+}
+const matchingPolicies = () => visible(policies).filter(p=>matches(p.id,p.title) && (!statusFilter || p.state===statusFilter));
+function failover() {
+  const create = action('<img src="assets/plus.svg" class="btn-icon" alt="">创建策略',"create-policy","",true);
+  return layoutHeader(`<span class="list-count" id="policy-count">共 ${matchingPolicies().length} 条策略</span>`) + `<section class="panel table-panel">
+  ${toolbar("按模型名称搜索",[],create)}
+  <div id="results">${failoverRows()}</div></section>`;
+}
+function routeValues(p, values, markFallback = false) {
+  return `<div class="route-values">${values.map((value,i)=>{
+    const backup = i === p.names.length-1;
+    const destination = backup ? "转售/" + p.id : p.names[i]==="入口模型" ? p.id : p.names[i]+"/"+p.id;
+    return `<span>${safe(destination)} <b>${value}%</b>${backup && markFallback ? ' <span class="fallback-note">兜底</span>' : ""}</span>`;
+  }).join("")}</div>`;
+}
+function failoverRows() {
+  const paging = paginate(matchingPolicies());
+  const rows = paging.items.map(p=>`
+   <tr><td><strong>${p.id}</strong><small class="subtle">${p.mode==="模型级" ? "模型级监控" : (p.names.length-1)+" 个自营集群"} · 双级阈值保护</small></td>
+   <td>${routeValues(p,p.baseline,true)}</td><td>${routeValues(p,p.live)}
+     ${p.target ? `<small class="target-note">待发布目标 ${pct(p.target)}</small>` : ""}</td>
+   <td>${badge(p.state==="自动监控" ? "默认配比" : p.state)}<small class="subtle">${pendingFor(p)?.status || "已发布"}</small><small class="subtle">最近评估 2026-11-25 11:05:00</small></td>
+   <td>示例运维<small class="subtle">${p.modified || "2026-11-25 10:00:00"}</small></td>
+   <td><div class="actions">${editBtn("查看监控","policy",p.id)} ${editBtn("编辑","edit-policy",p.id)}
+     ${editBtn(p.state==="已停用" ? "启用" : "停用","toggle-policy",p.id)} ${editBtn("切流日志","model-logs",p.id)}
+     ${p.state==="已停用" || p.target ? '<button type="button" class="link" disabled>手动接管</button>' : editBtn(p.state==="手动接管" ? "管理手动配比" : "手动接管","manual",p.id)}
+   </div></td></tr>`).join("");
+  return wrapTable(["入口模型","正常目标配比","当前确认配比","运行状态","最近修改","操作"],rows || noRows(6,"没有匹配的容灾策略。"),"policy-table") + paging.footer;
+}
+function events() {
+  const areas = `<select id="eventArea" aria-label="按调度类型筛选"><option value="">全部调度类型</option>
+    ${["smart","framework","capacity","failover"].map(id=>`<option value="${id}" ${eventArea===id ? "selected" : ""}>${schedulerSections[id]}</option>`).join("")}</select>`;
+  return layoutHeader() + `<section class="panel table-panel">
+  ${toolbar("搜索规则、模型或触发条件",["待发布","已发布","发布失败","已执行","待插件加载","插件已加载","待调度生效","调度已生效","调度生效失败"],"",areas)}
+  <div id="results">${eventRows()}</div></section>`;
+}
+const eventCategory = e => e.capacity ? "capacity" : e.framework ? "framework" : e.kind==="智能调度配置变更" ? "smart" : "failover";
+function eventRows() {
+  const paging = paginate(activity.filter(e=>(e.province==="套餐级" || e.province==="all" || province==="all" || e.province===province) && matches(e.model,e.reason,e.kind)
+    && (!statusFilter || e.status===statusFilter) && (!eventArea || eventCategory(e)===eventArea)));
+  const rows = paging.items.map(e=>`
+   <tr><td class="mono nowrap">${safe(e.at)}</td><td>${schedulerSections[eventCategory(e)]}</td><td><strong>${safe(e.kind)}</strong><small class="subtle">${safe(e.actor)}</small></td>
+   <td><strong class="mono">${safe(e.model)}</strong><small class="subtle">${scopeLabel(e.province)}</small></td><td>${safe(e.reason)}</td>
+   <td>${badge(e.status)}</td><td>${editBtn("详情","event",e.id)}</td></tr>`).join("");
+  return wrapTable(["时间","调度类型","事件","规则 / 模型 / 套餐","触发条件或变更内容","生效状态","操作"],rows || noRows(7,"没有匹配的执行记录。")) + paging.footer;
+}
+function render() {
+  const inAgent = page.startsWith("agent-");
+  const inScheduler = page !== "overview";
+  const selected = nav.find(button => button.dataset.page === (inScheduler ? "framework" : "overview"));
+  document.querySelector("#section-title").textContent = inAgent ? "Agent 会话观测" : selected.textContent.trim();
+  disconnectFlowChart();
+  disconnectCapacityMatching();
+  main.innerHTML = inAgent ? agentObservability() : {overview:globalOverview,framework:frameworkPage,smart,capacity:capacityMatchingPage,failover,events}[page]();
+  if (page==="overview") mountFlowChart();
+  if (page==="capacity") mountCapacityMatching();
+  renderSchedulerNavigation();
+}
+function renderSchedulerNavigation() {
+  const inAgent = page.startsWith("agent-");
+  document.querySelector("#scheduler-nav").hidden = inAgent;
+  document.querySelector("#agent-nav").hidden = !inAgent;
+  document.querySelector("#dispatch-nav").setAttribute("aria-label",inAgent ? "运营分析" : "网关调度");
+  for (const button of document.querySelectorAll(".rail [data-action=go], #agent-nav button")) {
+    const id = button.dataset.id;
+    const current = button.closest(".rail") ? inAgent === (id==="agent-usage") : id===page || (id==="agent-sessions" && page==="agent-detail");
+    if (current) button.setAttribute("aria-current","page");
+    else button.removeAttribute("aria-current");
+  }
+  const parent=nav.find(button=>button.dataset.page==="framework");
+  parent.setAttribute("aria-expanded",String(schedulerOpen));
+  schedulerNav.hidden = !schedulerOpen;
+  for (const button of [...nav,...schedulerNav.querySelectorAll("button")]) {
+    const isCurrent = button.dataset.page===page && page==="overview"
+      || schedulerOpen && button.dataset.id===page
+      || button===parent && page!=="overview" && (!schedulerOpen || page==="events");
+    if (isCurrent) button.setAttribute("aria-current","page");
+    else button.removeAttribute("aria-current");
+  }
+}
+function renderRows() {
+  const results = document.querySelector("#results");
+  if (results) results.innerHTML = {smart:smartRows,failover:failoverRows,events:eventRows}[page]();
+  const count = document.querySelector("#policy-count");
+  if (count) count.textContent = `共 ${matchingPolicies().length} 条策略`;
+}
+function go(next, keyword = "", area = "") {
+  if (dialog.open) dialog.close();
+  page = next;
+  schedulerOpen = next!=="overview";
+  filter = keyword;
+  statusFilter = "";
+  eventArea = area;
+  listPage = 1;
+  render();
+  window.scrollTo({top:0});
+  document.querySelector("#page-title").focus();
+}
+
+
+function showDrawer(title, subtitle, body, buttons, form = "") {
+  if (!dialog.open) activeOpener = document.activeElement;
+  const tag = form ? "form" : "div";
+  dialog.innerHTML = `<${tag} class="drawer" ${form ? `data-form="${form}"` : ""}>
+    <header class="drawer-head"><div><small>${subtitle}</small><h2 id="dialog-title" tabindex="-1">${title}</h2></div>
+      <button class="close" type="button" data-action="close" aria-label="关闭详情"><img src="assets/close.svg" alt=""></button></header>
+    <div class="drawer-body">${body}</div>
+    <footer class="drawer-footer">${buttons}</footer>
+  </${tag}>`;
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
+  dialog.querySelector("#dialog-title").focus();
+}
+const submit = label => `<button type="submit" class="btn primary">${label}</button>`;
+const number = (label,name,value,min,max,step = 1) => `<label class="form-field"><span>${label}</span><input type="number" name="${name}" value="${value}" min="${min}" max="${max}" step="${step}" required></label>`;
+const input = (label,name,value) => `<label class="form-field"><span>${label}</span><input name="${name}" value="${safe(value)}" maxlength="200"></label>`;
+const options = (values,selected,names = {}) => values.map(v=>`<option value="${safe(v)}" ${v===selected ? "selected" : ""}>${safe(names[v] || v)}</option>`).join("");
+const selectField = (label,name,values,selected,names) => `<label class="form-field"><span>${label}</span><select name="${name}">${options(values,selected,names)}</select></label>`;
+const pendingFor = p => activity.find(e=>e.model===p.id && e.to && ["待发布","发布失败"].includes(e.status));
+function policyDetails(p) {
+  const latest = pendingFor(p) || activity.find(e=>e.model===p.id);
+  const canTakeOver = !p.target && p.state !== "已停用";
+  const ratios = p.names.map((name,i)=>`<div class="alloc"><span>${safe(name)}</span><strong class="mono">${p.baseline[i]}%</strong><strong class="mono">${p.live[i]}%</strong></div>`).join("");
+  const body = `<div class="block">${pair("运行状态",badge(p.state))}${pair("范围",p.province + " · " + p.mode + "监控")}</div>
+    <div class="block"><h3>流量配比</h3><div class="alloc subtle"><small>流量目标</small><small>默认配比</small><small>已发布配比</small></div>${ratios}
+      ${p.target ? `<div class="callout warning">待发布目标 ${pct(p.target)} · ${latest?.status || "待确认"}</div>` : ""}</div>
+    <div class="block"><h3>保护与恢复</h3>${pair("上游 429 普通 / 严重阈值",p.threshold + "% / " + p.severe + "%")}
+    ${pair("统计窗口 / 稳定观察期",p.window + " / " + p.observe + " 分钟")}${pair("基础切走 / 每次回切",p.step + " / " + p.recover + " 个百分点")}<small class="muted">严重异常按双倍基础比例切走。零流量监控源先试放 1%，监控指标连续正常后再渐进回切。</small></div>
+    ${latest ? `<div class="block"><h3>最近动作</h3>${pair(latest.kind,badge(latest.status))}<small class="muted">${safe(latest.reason)}</small><div>${editBtn("查看执行详情","event",latest.id)}</div></div>` : ""}`;
+  showDrawer(p.id,"容灾策略",body,action("编辑策略","edit-policy",p.id) +
+    (canTakeOver ? action(p.state==="手动接管" ? "调整手动配比" : "手动接管","manual",p.id,true) : "") +
+    (canTakeOver && p.state==="手动接管" ? action("取消接管","recover",p.id) : ""));
+}
+function policyForm(p, manual) {
+  const ratios = (manual ? p.live : p.baseline).map((n,i)=>number(p.names[i] + "（%）","ratio"+i,n,0,100)).join("");
+  const body = `<div class="callout ${manual ? "warning" : ""}">${manual ? "接管后暂停自动切走与回切，配比在发布确认后更新。" : "切流、恢复或手动接管期间保存策略时，保留当前已发布配比和调度进度。"}</div>
+    <div class="block"><h3>${manual ? "手动目标配比" : "默认配比"}</h3><div class="field-grid">${ratios}</div><small class="muted">各成员比例合计为 100%。</small></div>
+    ${manual ? '<label class="form-field"><span>操作原因</span><textarea name="reason" rows="3" maxlength="150" required placeholder="例如：集群计划维护"></textarea></label>' :
+    `<div class="block"><h3>保护与恢复</h3><div class="field-grid">
+      ${number("上游 429 普通阈值（%）","threshold",p.threshold,0,100,.1)}
+      ${number("上游 429 严重阈值（%）","severe",p.severe,0,100,.1)}
+      ${number("统计窗口（分钟）","window",p.window,1,1440)}
+      ${number("稳定观察期（分钟）","observe",p.observe,0,1440)}
+      ${number("基础切走（百分点）","step",p.step,1,100)}
+      ${number("每次回切（百分点）","recover",p.recover,1,100)}
+    </div></div>`}
+    <p class="error" role="alert" hidden></p>`;
+  showDrawer(manual ? "确认手动接管" : "编辑容灾策略",p.id,body,
+    action("返回","policy",p.id)+submit(manual ? "提交并接管" : "保存策略"),(manual ? "manual:" : "policy:")+p.id);
+}
+const unconfiguredEntries = () => visible(availableEntries).filter(entry=>!policyFor(entry.id));
+function createPolicy() {
+  const entries = unconfiguredEntries();
+  const body = entries.length ? `
+    <section class="policy-create-section" aria-labelledby="policy-target-title">
+      <header><h3 id="policy-target-title">生效范围</h3><span class="badge blue">模型级监控</span></header>
+      ${selectField("入口模型","entry",entries.map(e=>e.id),entries[0].id,Object.fromEntries(entries.map(e=>[e.id,e.id+" · "+e.province])))}
+    </section>
+    <section class="policy-create-section" aria-labelledby="policy-ratio-title">
+      <header><h3 id="policy-ratio-title">正常流量配比</h3><output id="policy-total" aria-live="polite" class="badge green">合计 100%</output></header>
+      <div class="field-grid" role="group" aria-describedby="policy-ratio-hint">${number("入口模型（%）","primary",100,0,100)}${number("转售兜底（%）","fallback",0,0,100)}</div>
+      <div class="policy-ratio-bar" aria-hidden="true"><i></i><i></i></div>
+      <div class="policy-ratio-legend"><span>入口模型</span><span>转售兜底</span></div>
+      <small id="policy-ratio-hint" class="subtle">两项比例合计须为 100%。</small>
+    </section>
+    <section class="policy-create-section" aria-labelledby="policy-threshold-title">
+      <header><h3 id="policy-threshold-title">上游 429 触发阈值</h3></header>
+      <div class="field-grid" role="group" aria-describedby="policy-threshold-hint">${number("普通阈值（%）","threshold",5,0,100,.1)}${number("严重阈值（%）","severe",12,0,100,.1)}</div>
+      <small id="policy-threshold-hint" class="subtle">429 占比超过对应阈值时触发该级异常判断，严重阈值须高于普通阈值。</small>
+    </section>
+    <p class="error" role="alert" hidden></p>` : '<div class="callout">当前范围内的示例入口模型均已配置容灾策略。</div>';
+  showDrawer("创建容灾策略","全局调度器配置 · 容灾与自动切流",body,action("取消","close")+(entries.length ? submit("保存策略") : ""),entries.length ? "create-policy" : "");
+}
+dialog.addEventListener("input",event=>{
+  if (event.target.name==="tags" && event.target.form?.querySelector(".model-tag-options")) updateModelTags(event.target.form);
+  const form=event.target.closest('[data-form="create-policy"]');
+  if (!form) return;
+  if (["primary","fallback"].includes(event.target.name)) {
+    const fields=["primary","fallback"].map(name=>form.elements.namedItem(name));
+    const complete=fields.every(field=>field.value!=="" && field.validity.valid);
+    const values=fields.map(field=>field.valueAsNumber);
+    const sum=values[0]+values[1];
+    const valid=complete && sum===100;
+    const total=form.querySelector("#policy-total");
+    total.textContent=complete ? "合计 "+sum+"%" : "待填写";
+    total.className="badge "+(valid ? "green" : "amber");
+    const meter=form.querySelector(".policy-ratio-bar");
+    meter.classList.toggle("is-incomplete",!valid);
+    if (valid) meter.style.setProperty("--model-share",values[0]+"%");
+  }
+  if (["threshold","severe"].includes(event.target.name)) {
+    const threshold=form.elements.namedItem("threshold").valueAsNumber;
+    const severe=form.elements.namedItem("severe").valueAsNumber;
+    const hint=form.querySelector("#policy-threshold-hint");
+    const invalid=Number.isFinite(threshold) && Number.isFinite(severe) && severe<=threshold;
+    hint.textContent=invalid ? "严重阈值必须高于普通阈值。" : "429 占比超过对应阈值时触发该级异常判断，严重阈值须高于普通阈值。";
+    hint.classList.toggle("error",invalid);
+  }
+  const error=form.querySelector('[role="alert"]');
+  error.hidden=true;
+});
+function togglePolicy(p) {
+  const enable = p.state==="已停用";
+  if (!enable && p.target) {
+    showDrawer("处理待发布配比",p.id,'<div class="callout warning">请先核对当前待发布目标的结果，再停用策略。</div>',
+      action("查看发布记录","event",pendingFor(p).id,true));
+    return;
+  }
+  showDrawer(enable ? "启用策略" : "停用策略",p.id,
+    `<div class="callout ${enable ? "" : "warning"}">${enable ? "启用后将恢复自动评估并按策略渐进调整流量。" : "停用后暂停自动切走与回切，当前确认配比继续生效。"}</div>`,
+    action("取消","close")+submit(enable ? "确认启用" : "确认停用"),"toggle:"+p.id);
+}
+function recoverForm(p) {
+  showDrawer("取消手动接管",p.id,
+    '<div class="callout">取消后恢复自动评估。按稳定观察期开启渐进回切，当前已发布配比保留到下一次发布确认。</div>',
+    action("返回","policy",p.id)+submit("确认取消接管"),"recover:"+p.id);
+}
+function editRule(r) {
+  const current = draft?.type==="rule" && draft.id===r.id && draft.status==="待插件加载" ? draft.values : r;
+  const body = `<div class="field-grid">${number("优先级","priority",current.priority,0,999)}
+    ${selectField("选择策略","strategy",Object.keys(strategyNames),current.strategy,strategyNames)}
+    ${number("信号阈值","threshold",current.threshold,0,1,.01)}
+    ${input("能力标签","tag",current.tag)}
+    ${number("匹配奖励系数","bonus",current.bonus,0,2,.01)}
+    ${number("不匹配惩罚系数","penalty",current.penalty,0,1,.01)}</div>
+    ${input("关键词（逗号分隔）","tokens",current.tokens)}
+    ${input("语义描述（Joey-1 优先使用）","description",current.description || "")}
+    ${input("排除能力标签（逗号分隔）","exclude",current.exclude)}
+    <div class="callout">配置保存后由插件加载。执行记录会显示加载状态。</div><p class="error" role="alert" hidden></p>`;
+  showDrawer("编辑意图规则",r.name,body,action("取消","close")+submit("保存配置"),"rule:"+r.id);
+}
+const modelTiers = {"":"未配置",高:"高 · high",中高:"中高 · medium_high",中:"中 · medium",轻量:"轻量 · light"};
+const modelKinds = {文本:"文本 · text",图像:"图像 · image",视频:"视频 · video"};
+const displayModelNumber = value => value.toLocaleString("zh-CN",{maximumSignificantDigits:16});
+const catalogModel = name => models.find(m=>m.id.toLowerCase()===name.toLowerCase());
+function editModel(m) {
+  const current = m || {id:"",tags:"",tier:"",kind:"文本",syncMode:"0"};
+  const suggestions = [...new Set(["agent","casual","code","creative","document","long_context","math","reasoning","summary","translation","vision",
+    ...models.filter(item=>configuredModelIds.has(item.id)).flatMap(item=>tags(item.tags))])];
+  const suggestionsHtml = suggestions.map(tag=>`<button type="button" class="btn" data-action="model-tag" data-id="${safe(tag)}"
+    aria-pressed="${tags(current.tags).includes(tag)}">${safe(tag)}</button>`).join("");
+  const library = m ? "" : `<datalist id="model-name-options">${models.filter(item=>!configuredModelIds.has(item.id)).map(item=>`<option value="${safe(item.id)}"></option>`).join("")}</datalist>`;
+  const body = `
+    <label class="form-field"><span>模型名称</span><input name="modelName" value="${safe(current.id)}" ${m ? "readonly" : 'list="model-name-options" required'}><small>填写网关中的实际模型名称。</small></label>${library}
+    <label class="form-field"><span>能力标签</span><textarea name="tags" rows="4">${safe(tags(current.tags).join("\n"))}</textarea>
+      <small>每行一个，可输入自定义标签，与意图规则的能力标签对应。</small></label>
+    <div class="model-tag-options" aria-label="能力标签快捷选项">${suggestionsHtml}</div>
+    ${selectField("能力等级","tier",Object.keys(modelTiers),current.tier,modelTiers)}
+    <label class="form-field"><span>每豆兑换单位</span><input name="exchange" type="number" step="any" min="0" value="${current.exchange ?? ""}" required>
+      <small>必须大于 0，支持小数。变更会影响成本计算。</small></label>
+    ${selectField("模型类型","kind",Object.keys(modelKinds),current.kind,modelKinds)}
+    ${selectField("同步模式","syncMode",["0","1"],current.syncMode || "0",{"0":"同步","1":"异步"})}
+    <label class="form-field"><span>异步预扣豆数</span><input name="preDeductBeans" type="number" step="any" min="0" value="${current.preDeductBeans===undefined && m ? 0 : (current.preDeductBeans ?? "")}">
+      <small>选填，填写时须大于等于 0，用于视频异步模型。</small></label>
+    <p class="error" role="alert" hidden></p>`;
+  showDrawer(m ? "编辑模型配置" : "新增模型","智能调度 · 示例套餐",body,
+    action("取消","close")+submit("保存"),m ? "model:"+m.id : "pool-add");
+}
+function updateModelTags(form) {
+  const values = tags(form.elements.namedItem("tags").value);
+  for (const button of form.querySelectorAll('[data-action="model-tag"]')) {
+    button.setAttribute("aria-pressed",String(values.includes(button.dataset.id)));
+  }
+}
+function removeModel(m) {
+  const lastCandidate = [...configuredModelIds].filter(id=>!isVirtualModel(id)).length===1;
+  const impact = isVirtualModel(m.id) ? "删除后移除 Auto 虚拟入口的 示例兑换配置。" :
+    lastCandidate ? "移出后 Auto 候选池为空。" : "移出后，该模型将退出后续 Auto 选模。";
+  const body = `<section class="block"><h3>待移出的模型</h3>${pair("模型名称",safe(m.id))}
+    ${pair("当前套餐","MT")}${pair("生效方式","插件加载后生效")}</section>
+    <p class="callout warning">${impact}</p>
+    <p class="error" role="alert" hidden></p>`;
+  showDrawer("移出候选池",m.id,body,action("取消","close")+submit("确认移出"),"pool-remove:"+m.id);
+}
+function saveModelChange(form,data,type,id) {
+  if (draft?.status==="待插件加载") return formError(form,"请先模拟加载上一笔配置变更。");
+  const add = type==="pool-add", remove = type==="pool-remove";
+  const name = add ? data.get("modelName").trim() : id;
+  const existing = catalogModel(name);
+  const key = existing?.id || name;
+  if (add && (!name || configuredModelIds.has(key))) {
+    return formError(form,configuredModelIds.has(key) ? "当前套餐已配置该模型。" : "请填写实际模型名称。");
+  }
+  if (!add && !configuredModelIds.has(key)) return formError(form,"当前候选池中找不到该模型。");
+  let model;
+  if (!remove) {
+    const exchange = Number(data.get("exchange"));
+    const preDeductBeans = data.get("preDeductBeans")==="" ? null : Number(data.get("preDeductBeans"));
+    if (!Number.isFinite(exchange) || exchange<=0) return formError(form,"每豆兑换单位必须大于 0。");
+    if (preDeductBeans!==null && (!Number.isFinite(preDeductBeans) || preDeductBeans<0)) return formError(form,"异步预扣豆数须大于等于 0。");
+    model = {id:key,province:existing?.province || "all",performance:existing?.performance ?? 75,
+      tags:[...new Set(tags(data.get("tags")))].join(", "),tier:data.get("tier"),kind:data.get("kind"),
+      syncMode:data.get("syncMode"),exchange,preDeductBeans};
+  }
+  const reason = isVirtualModel(key) ? `${add ? "新增" : remove ? "移除" : "更新"} Auto 虚拟入口的 示例兑换配置。` :
+    add ? `Auto 候选池加入 ${key}。` : remove ? `Auto 候选池移出 ${key}。` : `更新 ${key} 的模型配置。`;
+  const event = addEvent({model:"示例套餐",province:"套餐级",kind:"智能调度配置变更",poolChange:true,
+    reason,status:"待插件加载"});
+  draft = {type:add || remove ? "pool" : "model",id:key,values:add || remove ? {add,model} : model,event:event.id,status:event.status};
+  filter="";
+  listPage=1;
+  dialog.close();
+  render();
+  announce("模型配置已保存，等待插件加载");
+}
+function eventDetails(e) {
+  const p = eventCategory(e)==="failover" ? policyFor(e.model) : undefined;
+  const details = `<div class="block">${pair("时间",safe(e.at))}${pair("操作人",safe(e.actor))}${pair("范围",scopeLabel(e.province))}${pair("生效状态",badge(e.status))}</div>
+    <div class="block"><h3>触发条件或变更内容</h3><p class="muted">${safe(e.reason)}</p></div>
+    ${p && e.from && e.to ? `<div class="block"><h3>配比变化</h3>${pair("变更前",pct(e.from))}${pair("目标配比",pct(e.to))}<small class="muted">${safe(p.names.join(" / "))}</small></div>` : ""}
+    ${e.status==="待发布" ? '<div class="callout warning">目标配比正在等待发布确认，入口模型继续显示上次已发布的配比。</div>' : ""}
+    ${e.status==="发布失败" ? '<div class="callout danger">发布未确认。可重试发布同一目标配比。</div>' : ""}`;
+  let buttons = e.poolChange ? action("查看模型配置","model-pool-open") :
+    e.decisionModel==="joey" ? action("查看 Joey-1 配置","joey-open") :
+    e.framework ? action("查看调度配置","v15-review",e.model,true) : p ? action("查看容灾策略","policy",p.id) : action("查看智能调度","go","smart");
+  if (e.status==="待发布") buttons += action("模拟发布失败","reject",e.id)+action("模拟发布成功","publish",e.id,true);
+  if (e.status==="发布失败") buttons += action("重试发布","retry",e.id,true);
+  showDrawer(e.kind,e.model,details,buttons);
+}
+function simulator() {
+  const body = `<div class="callout">试算使用当前已加载的智能调度配置，展示选模结果。</div>
+    ${selectField("请求入口","entry",["auto",...models.filter(m=>!isVirtualModel(m.id)).map(m=>m.id)],"auto",{auto:"Auto · 示例套餐"})}
+    ${selectField("Joey-1 模拟场景（Auto）","scenario",Object.keys(joeyScenarios),"success",joeyScenarios)}
+    <label class="form-field"><span>请求内容</span><textarea name="sample" rows="3" required>帮我看看这段代码为何一直没有输出。</textarea></label>
+    <div id="sim-result" aria-live="polite"></div>`;
+  showDrawer("调度试算","示例请求",body,action("关闭","close")+submit("运行试算"),"simulate");
+}
+const tags = text => text.split(/[,，、\n]/).map(value=>value.trim()).filter(Boolean);
+const nowStamp = () => new Date().toLocaleString("sv-SE",{timeZone:"Asia/Shanghai",dateStyle:"short",timeStyle:"medium"});
+function resolveRequest(entry,sample,scenario) {
+  const prompt = sample.toLowerCase();
+  const auto = entry==="auto";
+  const catalog = visible(models).filter(m=>!isVirtualModel(m.id));
+  const candidates = auto ? catalog.filter(m=>configuredModelIds.has(m.id) && m.exchange>0) : catalog;
+  const signals = rules.map(rule=>{
+    const keywords = tags(rule.tokens);
+    const count = keywords.filter(word=>prompt.includes(word.toLowerCase())).length;
+    return {rule,score:keywords.length ? (count ? Math.min(1,.7+(count-1)*.15) : 0) : 1};
+  });
+  const decision = auto ? applyJoeyDecision(signals,scenario,prompt) : undefined;
+  if (decision?.reuse) {
+    return {picked:catalog[0],decision,candidates};
+  }
+  const chosen = auto ? decision.signals.filter(({rule,score})=>score>=rule.threshold && score>0)
+    .sort((a,b)=>b.rule.priority-a.rule.priority)[0] : undefined;
+  const normalizeTag = tag => ({"代码":"code","推理":"reasoning"})[tag] || tag;
+  const excluded = chosen ? tags(chosen.rule.exclude).map(normalizeTag) : [];
+  const matched = candidates.filter(m=>!tags(m.tags).map(normalizeTag).some(tag=>excluded.includes(tag)));
+  const maxExchange = Math.max(1,...matched.map(m=>m.exchange));
+  const score = m => {
+    const cost = m.exchange / maxExchange;
+    const performance = m.performance / 100;
+    const base = {cost,performance,auto:(cost+performance)/2}[chosen?.rule.strategy || "auto"];
+    if (!chosen?.rule.tag) return base;
+    return base + (tags(m.tags).map(normalizeTag).includes(normalizeTag(chosen.rule.tag)) ? chosen.rule.bonus : -chosen.rule.penalty);
+  };
+  const picked = auto ? (chosen ? [...matched].sort((a,b)=>score(b)-score(a))[0] : undefined) : candidates.find(m=>m.id===entry);
+  return {ruleMatch:chosen,picked,decision,candidates};
+}
+function tryRoute(data) {
+  const result = document.querySelector("#sim-result");
+  const entry = data.get("entry");
+  const auto = entry==="auto";
+  const {ruleMatch:chosen,picked,decision,candidates} = resolveRequest(entry,data.get("sample"),data.get("scenario"));
+  const steps = `<div class="block"><h3>试算结果</h3>
+    ${auto ? `<div class="result-step"><b>当前 Auto 候选池</b><small>${safe(candidates.map(m=>m.id).join("、") || "当前范围暂无候选模型")}</small></div>` : ""}
+    ${joeyResult(decision)}
+    ${decision?.reuse ? "" : `<div class="result-step"><b>${auto ? "意图匹配" : "指定模型"}</b><small>${chosen ? `${safe(chosen.rule.name)} · 信号 ${chosen.score.toFixed(2)} / 阈值 ${chosen.rule.threshold}` : (auto ? "没有命中规则" : safe(entry))}</small></div>`}
+    <div class="result-step"><b>模型选择</b><small>${picked ? `${safe(picked.id)}${chosen ? " · " + strategyNames[chosen.rule.strategy] : ""}` : "当前没有满足条件的候选模型"}</small></div></div>`;
+  result.innerHTML = steps;
+}
+function addEvent(properties) {
+  const event = {
+    id: (activity[0]?.id || 0)+1,
+    at: new Date().toLocaleTimeString("zh-CN",{timeZone:"Asia/Shanghai",hour12:false}),
+    actor:"原型操作员",
+    ...properties,
+  };
+
+  activity.unshift(event);
+  if (event.capacity) {
+    const time = new Date().toLocaleString("zh-CN",{timeZone:"Asia/Shanghai",hour12:false});
+    const {kind,model,province,reason} = event;
+    matchingHistory = [{time,kind,model,province,reason},...matchingHistory].slice(0,80);
+    try { localStorage.setItem(matchingHistoryKey,JSON.stringify(matchingHistory)); } catch {}
+  }
+  return event;
+}
+function queuePolicy(p,values,kind,reason) {
+  p.target = values;
+  return addEvent({province:p.province,model:p.id,kind,reason,status:"待发布",from:[...p.live],to:[...values]});
+}
+function updatePublish(e,op) {
+  const p = policyFor(e.model);
+  if (op==="publish") {
+    p.live = e.to;
+    delete p.target;
+    e.status = "已发布";
+  } else {
+    e.status = op==="reject" ? "发布失败" : "待发布";
+  }
+  render();
+  eventDetails(e);
+}
+function loadPlugin() {
+  if (draft.type==="pool") {
+    if (draft.values.add) {
+      const existing = catalogModel(draft.id);
+      if (existing) Object.assign(existing,draft.values.model);
+      else models.push(draft.values.model);
+      configuredModelIds.add(draft.id);
+    } else {
+      configuredModelIds.delete(draft.id);
+    }
+  } else {
+    const items = draft.type==="rule" ? rules : models;
+    const destination = draft.type==="joey" ? joeyConfig : items.find(item=>item.id===draft.id);
+    Object.assign(destination,draft.values);
+  }
+  draft.status = "插件已加载";
+  byEvent(draft.event).status = draft.status;
+  render();
+  announce("已模拟插件加载配置");
+}
+function formError(form,message) {
+  const error = form.querySelector(".error");
+  error.textContent = message;
+  error.hidden = false;
+}
+document.addEventListener("click", e => {
+  const button = e.target.closest("button");
+  if (!button) return;
+  if (button.dataset.page==="framework" && page!=="overview" && !page.startsWith("agent-")) {
+    schedulerOpen=!schedulerOpen;
+    renderSchedulerNavigation();
+    return;
+  }
+  if (button.dataset.page) return go(button.dataset.page);
+  const {action:op,id} = button.dataset;
+  if (op?.startsWith("agent-")) return onAgentAction(op,id,button);
+  if (op?.startsWith("v15-")) return onFrameworkAction(op,id);
+  if (op?.startsWith("cap-")) return onCapacityAction(op,id);
+  const p = policyFor(id);
+  switch(op) {
+    case "go":
+      if (button.classList.contains("rail-item")) showNavigation(true);
+      go(id);
+      break;
+    case "config-section":
+      go(id);
+      button.focus();
+      break;
+    case "config-records": go("events","",id); break;
+    case "tab": smartTab=id; filter=""; listPage=1; render(); main.querySelector(`[data-action="tab"][data-id="${id}"]`)?.focus(); break;
+    case "collapse-nav": showNavigation(button.getAttribute("aria-expanded")==="false"); break;
+    case "refresh": renderRows(); announce("示例数据已刷新"); break;
+    case "prev-page": case "next-page":
+      listPage += op==="prev-page" ? -1 : 1;
+      renderRows();
+      (main.querySelector(`[data-action="${op}"]:enabled`) || document.querySelector("#page-size"))?.focus();
+      break;
+    case "close": dialog.close(); break;
+    case "simulate": simulator(); break;
+    case "policy": if (p) policyDetails(p); break;
+    case "edit-policy": if (p) policyForm(p,false); break;
+    case "create-policy": createPolicy(); break;
+    case "toggle-policy": if (p) togglePolicy(p); break;
+    case "model-logs": go("events",id,"failover"); break;
+    case "manual": if (p) policyForm(p,true); break;
+    case "recover": if (p) recoverForm(p); break;
+    case "event": eventDetails(byEvent(id)); break;
+    case "publish": case "reject": case "retry": updatePublish(byEvent(id),op); break;
+    case "rule": editRule(rules.find(item=>item.id===id)); break;
+    case "model": editModel(models.find(item=>item.id===id)); break;
+    case "model-add": editModel(); break;
+    case "model-tag": {
+      const form=button.form, field=form.elements.namedItem("tags");
+      const values=new Set(tags(field.value));
+      if (values.has(id)) values.delete(id);
+      else values.add(id);
+      field.value=[...values].join("\n");
+      updateModelTags(form);
+      break;
+    }
+    case "model-remove": removeModel(models.find(item=>item.id===id)); break;
+    case "model-pool-open": smartTab="models"; go("smart"); break;
+    case "load-plugin": loadPlugin(); break;
+    case "joey-edit": editJoey(); break;
+    case "joey-open": smartTab="joey"; go("smart"); break;
+  }
+});
+function showNavigation(expanded) {
+  document.querySelector(".shell").classList.toggle("is-collapsed",!expanded);
+  const toggle = document.querySelector(".nav-collapse");
+  toggle.setAttribute("aria-expanded",String(expanded));
+  toggle.setAttribute("aria-label",expanded ? "收起二级导航" : "展开二级导航");
+}
+document.addEventListener("submit", e => {
+  if (e.target.id==="agent-filters") {
+    e.preventDefault();
+    return onAgentFilters(new FormData(e.target));
+  }
+  if (e.target.id!=="search-toolbar") return;
+  e.preventDefault();
+  filter = document.querySelector("#filter").value.trim();
+  listPage = 1;
+  renderRows();
+});
+document.addEventListener("change", e => {
+  if (e.target.id==="province") {
+    province=e.target.value;
+    listPage=1;
+    if (page==="agent-detail") return go("agent-sessions");
+    render();
+  }
+  if (e.target.id==="statusFilter") {statusFilter=e.target.value;listPage=1;renderRows();}
+  if (e.target.id==="eventArea") {eventArea=e.target.value;listPage=1;renderRows();}
+  if (e.target.id==="page-size") {pageSize=Number(e.target.value);listPage=1;renderRows();document.querySelector("#page-size")?.focus();}
+});
+dialog.addEventListener("change",event=>{
+  const form=event.target.form;
+  if (event.target.name!=="modelName" || form?.dataset.form!=="pool-add") return;
+  const model=catalogModel(event.target.value.trim());
+  if (!model || configuredModelIds.has(model.id)) return;
+  for (const key of ["tier","exchange","kind","syncMode","preDeductBeans"]) {
+    form.elements.namedItem(key).value=model[key] ?? (key==="syncMode" ? "0" : "");
+  }
+  form.elements.namedItem("tags").value=tags(model.tags).join("\n");
+  updateModelTags(form);
+});
+dialog.addEventListener("close", () => {
+  if (dialog.open) return;
+  if (activeOpener?.isConnected) activeOpener.focus();
+  else document.querySelector("#page-title")?.focus();
+});
+dialog.addEventListener("submit", e => {
+  e.preventDefault();
+  const form = e.target;
+  const [type,...parts] = form.dataset.form.split(":");
+  const id = parts.join(":");
+  const data = new FormData(form);
+  if (type.startsWith("obs-agent-")) return saveObservationAgent(type,id,form,data);
+  if (type.startsWith("v15-")) return onFrameworkSubmit(type,id,form,data);
+  if (type.startsWith("cap-")) return onCapacitySubmit(type,id,form,data);
+  if (type==="simulate") return tryRoute(data);
+  if (type==="joey") return saveJoey(form,data);
+  if (["model","pool-add","pool-remove"].includes(type)) return saveModelChange(form,data,type,id);
+  if (type==="create-policy") {
+    const entry = unconfiguredEntries().find(item=>item.id===data.get("entry"));
+    if (!entry) return formError(form,"请选择一个尚未配置策略的入口模型。");
+    const baseline = [Number(data.get("primary")),Number(data.get("fallback"))];
+    if (baseline[0]+baseline[1]!==100) return formError(form,"配比合计必须为 100%。");
+    const threshold = Number(data.get("threshold"));
+    const severe = Number(data.get("severe"));
+    if (threshold>=severe) return formError(form,"严重阈值必须大于普通阈值。");
+    const p = {...entry,title:entry.id,mode:"模型级",state:"自动监控",names:["入口模型","转售兜底"],baseline,live:[100,0],threshold,severe,window:5,observe:15,step:10,recover:5,modified:nowStamp()};
+    policies.unshift(p);
+    if (baseline[1]>0) queuePolicy(p,baseline,"创建容灾策略","首次发布策略的正常目标配比。");
+    else addEvent({model:p.id,province:p.province,kind:"创建容灾策略",reason:"默认目标配比与示例入口的当前配比一致。",status:"已执行"});
+    filter = "";
+    listPage = 1;
+    render();
+    policyDetails(p);
+    return;
+  }
+  const p = policyFor(id);
+  if (type==="toggle") {
+    const enable = p.state==="已停用";
+    p.state = enable ? "自动监控" : "已停用";
+    p.modified = nowStamp();
+    addEvent({model:p.id,province:p.province,kind:enable ? "启用策略" : "停用策略",reason:enable ? "恢复自动评估。" : "暂停自动切走与回切，保持当前确认配比。",status:"已执行"});
+    dialog.close();
+    render();
+    announce(enable ? "策略已启用" : "策略已停用");
+    return;
+  }
+  if (type==="recover") {
+    p.state = "恢复中";
+    addEvent({model:p.id,province:p.province,kind:"取消接管",reason:"恢复自动评估，等待满足渐进回切条件。",status:"已执行"});
+    render();
+    policyDetails(p);
+    return;
+  }
+  if (type==="manual" || type==="policy") {
+    const values = p.names.map((_,i)=>Number(data.get("ratio"+i)));
+    if (values.reduce((sum,n)=>sum+n,0)!==100) return formError(form,"配比合计必须为 100%。");
+    if (type==="manual") {
+      const reason = data.get("reason").trim();
+      if (!reason) return formError(form,"请填写操作原因。");
+      p.state = "手动接管";
+      p.modified = nowStamp();
+      const event = queuePolicy(p,values,"手动接管",reason);
+      render();
+      eventDetails(event);
+      return;
+    }
+    const numeric = Object.fromEntries(["threshold","severe","window","observe","step","recover"].map(key=>[key,Number(data.get(key))]));
+    if (numeric.threshold>=numeric.severe) return formError(form,"严重阈值必须大于普通阈值。");
+    const changed = pct(p.baseline)!==pct(values);
+    const thresholdsChanged = Object.keys(numeric).some(key=>p[key]!==numeric[key]);
+    Object.assign(p,numeric,{baseline:values});
+    if (changed || thresholdsChanged) p.modified = nowStamp();
+    if (changed && p.state==="自动监控" && !p.target) {
+      queuePolicy(p,values,"默认配比变更","更新正常状态下的默认目标配比。");
+    } else if (changed || thresholdsChanged) {
+      addEvent({model:p.id,province:p.province,kind:"容灾策略变更",reason:"保存默认配比或保护参数，沿用当前已发布配比。",status:"已执行"});
+    }
+    render();
+    policyDetails(p);
+    return;
+  }
+  if (draft?.status==="待插件加载") return formError(form,"请在智能调度页面模拟加载上一笔变更后再保存。");
+  const values = Object.fromEntries(data);
+  for (const key of ["priority","threshold","bonus","penalty"]) values[key] = Number(values[key]);
+  const event = addEvent({model:"示例套餐",province:"套餐级",kind:"智能调度配置变更",reason:`更新 ${id} 的意图规则。`,status:"待插件加载"});
+  draft = {type,id,values,event:event.id,status:event.status};
+  dialog.close();
+  render();
+  announce("配置已保存，等待插件加载");
+});
+const prototypeSections = new Map([["#agent-observability","agent-usage"],["#capacity-matching","capacity"]]);
+page=prototypeSections.get(location.hash) || page;
+schedulerOpen=page==="capacity";
+window.addEventListener("hashchange",()=>{
+  const target=prototypeSections.get(location.hash);
+  if (target) go(target);
+});
+render();
+</script>
 </body>
 </html>
+
