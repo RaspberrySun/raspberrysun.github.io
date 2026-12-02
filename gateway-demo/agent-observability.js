@@ -15,8 +15,8 @@ const observationGeneralEntries = ["Token 套餐","按量","资源包","编程�
 const observationEntryNames = [...observationGeneralEntries,"移动套餐"];
 const observationModelNames = ["demo-language-pro","demo-language-fast","demo-vision-fast","demo-vision-plus"];
 const observationModelIcons = {
-  "demo-language-pro":"language.svg","demo-language-fast":"language.svg",
-  "demo-vision-fast":"vision.svg","demo-vision-plus":"vision.svg",
+  "demo-language-pro":"zai.webp","demo-language-fast":"zai.webp",
+  "demo-vision-fast":"deepseek.webp","demo-vision-plus":"deepseek.webp",
 };
 const observedCustomers = Array.from({length:24},(_,i)=>"示例客户 "+String(i+1).padStart(2,"0")).map((name,index)=>({
   id:`cust-demo-${String(index+1).padStart(2,"0")}`,name,province:["区域 A","区域 B","区域 C"][index%3],

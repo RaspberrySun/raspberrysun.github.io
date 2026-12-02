@@ -3,18 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>网关调度与 Agent 会话观测 · RaspberrySun</title>
+<title>MoMA 工作台 · 网关调度与 Agent 会话观测</title>
 <meta name="description" content="交互演示涵盖全局流量调度、客户与算力匹配和 Agent 会话观测。">
 <link rel="icon" href="data:,">
 <style>
 :root{color-scheme:light;--bg:#f2f5fa;--surface:#fff;--ink:#1d2129;--muted:#4e5969;--subtle:#637084;--line:#e8edf4;--blue:#165dff;--blue-deep:#134fda;--blue-bg:#eaf1ff;--green:#13704e;--green-bg:#e8f6ee;--amber:#8a500a;--amber-bg:#fff2db;--red:#a92c32;--red-bg:#fcecee;--radius:9px;--font:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;--mono:"SFMono-Regular",Consolas,monospace}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 var(--font)}button,input,select,textarea{font:inherit;color:inherit}button,select{cursor:pointer}button{border:0}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #6e9bfa;outline-offset:3px}button:disabled{cursor:not-allowed;opacity:.55}h1,h2,h3,p{margin:0}h1{font-size:20px;line-height:1.4}h2{font-size:16px;line-height:1.4}h3{font-size:14px}small{font-size:12px}.muted{color:var(--muted)}.subtle{color:var(--subtle)}.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}.nowrap{white-space:nowrap}
-.appbar{height:40px;background:#fff;border-bottom:1px solid #e5e6eb;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 24px;position:sticky;top:0;z-index:2}
-.app-logo{display:block;width:139px;height:20px}.app-tools{display:flex;align-items:center;gap:12px;color:#30333a;font-size:13px}.app-note{font-size:12px;color:var(--subtle);margin-right:6px}
-.app-tool,.app-tool img{width:24px;height:24px;display:block}.app-profile{width:24px;height:24px}.app-caret{width:0;height:0;border:4px solid transparent;border-bottom:0;border-top-color:#3d3f45;margin-left:-5px}
-.shell{min-height:calc(100vh - 40px);display:grid;grid-template-columns:240px minmax(0,1fr)}
+.shell{min-height:100vh;display:grid;grid-template-columns:240px minmax(0,1fr)}
 .shell.is-collapsed{grid-template-columns:60px minmax(0,1fr)}
-.side{height:calc(100vh - 40px);position:sticky;top:40px;display:grid;grid-template-columns:60px minmax(0,1fr);grid-template-rows:51px minmax(0,1fr);background:#fff;border-right:1px solid #e5e6eb}
+.side{height:100vh;position:sticky;top:0;display:grid;grid-template-columns:60px minmax(0,1fr);grid-template-rows:60px minmax(0,1fr);background:#fff;border-right:1px solid #e5e6eb}
 .workbench{grid-column:1/-1;border-bottom:1px solid #dce2ee;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;color:#13223c;white-space:nowrap}.workbench img{width:24px;height:24px;object-fit:contain}
 .rail,.nav{overflow:auto}.rail{border-right:1px solid #e5e6eb;padding:12px 7px 8px 0;display:grid;align-content:start;gap:6px}
 .rail-item{position:relative;min-width:0;height:58px;border-radius:4px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:10px;line-height:1.35;color:#4e5056;text-align:center;text-decoration:none;padding:5px 0}
@@ -36,7 +33,7 @@ dialog{margin:0 0 0 auto;height:100%;max-height:none;width:min(515px,100%);max-w
 @media(max-width:1250px){main{padding-inline:20px}.table td,.table th{padding-inline:12px}.dashboard{grid-template-columns:minmax(0,2.25fr) minmax(218px,1fr)}}
 @media(max-width:1120px){.dashboard{grid-template-columns:minmax(0,1fr)}.event-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
 @media(max-width:940px){.stations{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.arrow{display:none}.kpi{padding:11px}.shell{grid-template-columns:215px minmax(0,1fr)}.nav{padding-inline:8px}}
-@media(max-width:680px){.appbar{position:static;padding-inline:13px;height:40px}.app-tools [aria-hidden=true]{display:none}.app-note{font-size:11px}.shell,.shell.is-collapsed{display:block}.nav-collapse{display:none}.side{position:static;height:auto;display:block;border-right:0;border-bottom:1px solid var(--line)}.workbench{display:none}.rail{display:flex;padding:5px 8px;border-right:0;border-bottom:1px solid var(--line);gap:5px}.rail-item{flex:0 0 auto;min-width:53px;height:43px}.rail-icon{width:15px;height:15px}.nav{grid-template-columns:repeat(4,minmax(0,1fr));padding:5px 7px;gap:3px}.nav button{text-align:center;white-space:normal;font-size:11px;padding:6px 2px;min-height:32px}.topbar{min-height:46px;padding-inline:13px}.scope>span{display:none}main{padding:15px 12px 25px}.heading{align-items:flex-start;flex-direction:column;gap:10px;margin-bottom:14px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kpi small{font-size:11px}.event-list{grid-template-columns:1fr;gap:0}.sample{display:none}.drawer-body,.drawer-head,.drawer-footer{padding-inline:15px}}
+@media(max-width:680px){.shell,.shell.is-collapsed{display:block}.nav-collapse{display:none}.side{position:static;height:auto;display:block;border-right:0;border-bottom:1px solid var(--line)}.workbench{min-height:44px;justify-content:flex-start;padding-inline:13px}.rail{display:flex;padding:5px 8px;border-right:0;border-bottom:1px solid var(--line);gap:5px}.rail-item{flex:0 0 auto;min-width:53px;height:43px}.rail-icon{width:15px;height:15px}.nav{grid-template-columns:repeat(4,minmax(0,1fr));padding:5px 7px;gap:3px}.nav button{text-align:center;white-space:normal;font-size:11px;padding:6px 2px;min-height:32px}.topbar{min-height:46px;height:auto;padding-inline:13px;gap:4px 10px;flex-wrap:wrap}.scope>span{display:none}main{padding:15px 12px 25px}.heading{align-items:flex-start;flex-direction:column;gap:10px;margin-bottom:14px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kpi small{font-size:11px}.event-list{grid-template-columns:1fr;gap:0}.sample{display:none}.drawer-body,.drawer-head,.drawer-footer{padding-inline:15px}}
 .panel.table-panel{overflow:hidden}
 .list-count{font-size:12px;color:var(--subtle);white-space:nowrap}.heading:has(#policy-count){align-items:center;margin-bottom:30px}
 .table.policy-table{min-width:1060px;table-layout:fixed}
@@ -48,22 +45,18 @@ dialog{margin:0 0 0 auto;height:100%;max-height:none;width:min(515px,100%);max-w
 .pagination{display:flex;gap:12px;align-items:center;justify-content:flex-end;padding:18px 20px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;flex-wrap:wrap}.pagination>span:first-child{margin-right:auto}.pagination select{width:86px}
 .packages{padding:24px 24px 12px;display:flex;align-items:center;gap:12px}.smart-panel .tabs{margin:0 24px;padding:0}.smart-panel .toolbar{padding:18px 24px}.smart-panel .search-group{margin-left:0}.smart-panel .smart-intro{margin:14px 24px 0;color:var(--subtle);font-size:13px}.smart-panel .callout{margin:12px 24px}
 @media(max-width:680px){.toolbar,.smart-panel .toolbar{padding:12px}.toolbar .search-group{width:100%;margin-left:0}.toolbar input{width:100%;min-width:0;flex:1}.pagination{padding:12px;gap:6px}}
-.public-brand{display:inline-flex;align-items:center;gap:8px;font-weight:650;font-size:14px;letter-spacing:-.02em;color:#172743;text-decoration:none}
-.public-brand::before,.public-mark{content:"";width:16px;height:16px;border-radius:4px;background:#165dff;flex:none;box-shadow:inset 0 0 0 1px #0c4bd2}
-.public-mark{width:20px;height:20px}
+.topbar-controls{display:flex;align-items:center;gap:16px;margin-left:auto}
+.app-note{font-size:12px;color:var(--subtle);white-space:nowrap}
+@media(max-width:680px){.topbar-controls{gap:8px}.app-note{font-size:11px}}
 </style>
 <link rel="stylesheet" href="scheduler15.css">
 <link rel="stylesheet" href="agent-observability.css">
 <link rel="stylesheet" href="matching.css">
 </head>
 <body>
-<header class="appbar">
-  <a class="public-brand" href="../">RaspberrySun</a>
-  <span class="app-note">公开演示 · 模拟数据</span>
-</header>
 <div class="shell">
 <aside class="side">
-  <div class="workbench"><i class="public-mark" aria-hidden="true"></i><span>网关工作台</span></div>
+  <div class="workbench"><img src="assets/workbench.png" alt=""><span>MoMA工作台</span></div>
   <nav class="rail" aria-label="平台模块">
     <a href="../" class="rail-item"><img class="rail-icon" src="assets/overview.svg" alt="">概览</a>
     <button class="rail-item" type="button" data-action="go" data-id="agent-usage"><img class="rail-icon" src="assets/analysis.svg" alt="">运营分析</button>
@@ -91,7 +84,8 @@ dialog{margin:0 0 0 auto;height:100%;max-height:none;width:min(515px,100%);max-w
 <div class="content">
   <header class="topbar">
     <span class="section-title" id="section-title">调度总览</span>
-    <label class="scope" for="province"><span>查看范围</span><select id="province" aria-label="查看范围"><option value="all">全部区域</option><option>区域 A</option><option>区域 B</option><option>区域 C</option></select></label>
+    <div class="topbar-controls"><span class="app-note">公开演示 · 模拟数据</span>
+    <label class="scope" for="province"><span>查看范围</span><select id="province" aria-label="查看范围"><option value="all">全部区域</option><option>区域 A</option><option>区域 B</option><option>区域 C</option></select></label></div>
   </header>
   <main id="main"></main>
 </div>

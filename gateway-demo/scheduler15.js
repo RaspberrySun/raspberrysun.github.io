@@ -63,9 +63,9 @@ function trafficNode(id,label,description,tpm,color = "",details = "") {
 }
 function endpointDetails() {
   return `<ul class="endpoint-steps">
-    <li><strong>Filter · 候选过滤</strong><small>校验目标集群、健康状态及模态能力</small></li>
-    <li><strong>Score · 策略评分</strong><small>结合上下文区间、缓存亲和与权重</small></li>
-    <li><strong>Pick · 选择端点</strong><small>返回目标端点，按规则处理兜底</small></li>
+    <li><strong>候选过滤</strong><small>校验目标集群、健康状态及模态能力</small></li>
+    <li><strong>策略评分</strong><small>结合上下文区间、缓存亲和与权重</small></li>
+    <li><strong>选择端点</strong><small>返回目标端点，按规则处理兜底</small></li>
   </ul><div class="endpoint-link">${editBtn("查看调度框架","v15-flow-display","framework")} ${editBtn("端点规则","go","framework")}</div>`;
 }
 function flowOutputs(rows) {
@@ -80,30 +80,23 @@ function flowFramework(inputs,paths,outputs) {
   const step=(title,phase,content,extra="")=>`<section class="flow-framework-step ${extra}">
     <header><h3>${title}</h3><span>${phase}</span></header>${content}</section>`;
   const stages=[
-    ["Filter","候选过滤","按最终模型、指定集群与供应商规则确定候选范围，校验端点健康和多模态能力。"],
-    ["Score","加权评分","结合上下文区间、缓存亲和与端点权重，为可用候选评分。"],
-    ["Pick","选择端点","按策略选择并返回目标端点，满足容灾条件时进入配置的兜底路径。"],
+    ["候选过滤","按最终模型、指定集群与供应商规则确定候选范围，校验端点健康和多模态能力。"],
+    ["加权评分","结合上下文区间、缓存亲和与端点权重，为可用候选评分。"],
+    ["选择端点","按策略选择并返回目标端点，满足容灾条件时进入配置的兜底路径。"],
   ];
   return `<div class="flow-framework" aria-label="调度框架">
-    <div class="flow-framework-header"><div><h3>请求处理链路</h3><p>从入口解析请求，经模型与端点两阶段决策后转发。</p></div>
-      <a href="https://llm-d.ai/docs/architecture/router/epp" target="_blank" rel="noopener noreferrer">llm-d EPP 架构参考</a></div>
+    <div class="flow-framework-header"><h3>请求处理链路</h3><p>从入口解析请求，经模型与端点两阶段决策后转发。</p></div>
     <div class="flow-framework-pipeline">
       ${step("接入与请求解析","Ingress",`<p>GTM 就近接入，识别租户、模型、目标集群及 Session ID。</p>
-        <div class="flow-framework-nodes">${inputs.join("")}</div>
-        <div class="flow-framework-reference"><strong>流控参考 · EPP</strong><p>按优先级处理请求，池饱和时排队，同级租户公平调度。</p></div>`)}
+        <div class="flow-framework-nodes">${inputs.join("")}</div>`)}
       ${step("模型阶段","Model",`<div class="flow-framework-nodes">${paths.join("")}</div>
         <div class="flow-framework-links">${editBtn("智能调度","go","smart")}${editBtn("客户与算力匹配","go","capacity")}</div>`)}
-      ${step("端点调度","Endpoint",`<ol class="flow-framework-plugins">${stages.map(([id,title,detail])=>
-        `<li><span>${id}</span><div><strong>${title}</strong><p>${detail}</p></div></li>`).join("")}</ol>
+      ${step("端点调度","Endpoint",`<ol class="flow-framework-decisions">${stages.map(([title,detail])=>
+        `<li><strong>${title}</strong><p>${detail}</p></li>`).join("")}</ol>
         <div class="flow-framework-links">${editBtn("端点调度配置","go","framework")}</div>`,"flow-framework-scheduler")}
       ${step("请求转发与出口","Proxy",`<div class="flow-framework-nodes">${outputs.join("")}</div>
         <div class="flow-framework-links">${editBtn("容灾与自动切流","go","failover")}</div>`)}
     </div>
-    <section class="flow-framework-data" aria-label="异步数据层"><div class="flow-data-heading"><strong>异步数据层</strong><span>向过滤、评分与端点选择提供状态</span></div>
-      <div><strong>端点发现与健康</strong><small>模型、集群、模态能力与可用状态</small></div>
-      <div><strong>会话与缓存</strong><small>Session ID、缓存亲和与 Prefix Cache 命中</small></div>
-      <div><strong>实例负载 · EPP 参考</strong><small>运行请求、等待队列与 KV Cache 利用率</small></div>
-    </section>
   </div>`;
 }
 function flowPanel() {
