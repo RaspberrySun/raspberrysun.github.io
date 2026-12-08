@@ -53,9 +53,9 @@ dialog{margin:0 0 0 auto;height:100%;max-height:none;width:min(515px,100%);max-w
 .packages{padding:24px 24px 12px;display:flex;align-items:center;gap:12px}.smart-panel .tabs{margin:0 24px;padding:0}.smart-panel .toolbar{padding:18px 24px}.smart-panel .search-group{margin-left:0}.smart-panel .smart-intro{margin:14px 24px 0;color:var(--subtle);font-size:13px}.smart-panel .callout{margin:12px 24px}
 @media(max-width:680px){.toolbar,.smart-panel .toolbar{padding:12px}.toolbar .search-group{width:100%;margin-left:0}.toolbar input{width:100%;min-width:0;flex:1}.pagination{padding:12px;gap:6px}}
 </style>
-<link rel="stylesheet" href="scheduler15.css?v=20261208-2">
-<link rel="stylesheet" href="agent-observability.css?v=20261208-2">
-<link rel="stylesheet" href="matching.css?v=20261208-2">
+<link rel="stylesheet" href="scheduler15.css?v=20261208-3">
+<link rel="stylesheet" href="agent-observability.css?v=20261208-3">
+<link rel="stylesheet" href="matching.css?v=20261208-3">
 </head>
 <body>
 <header class="appbar">
@@ -111,10 +111,10 @@ dialog{margin:0 0 0 auto;height:100%;max-height:none;width:min(515px,100%);max-w
 </div>
 <dialog id="detail" aria-labelledby="dialog-title"></dialog>
 <div id="toast" class="toast" role="status"></div>
-<script src="scheduler15.js?v=20261208-2"></script>
-<script src="joey-router.js?v=20261208-2"></script>
-<script src="agent-observability.js?v=20261208-2"></script>
-<script src="matching.js?v=20261208-2"></script>
+<script src="scheduler15.js?v=20261208-3"></script>
+<script src="joey-router.js?v=20261208-3"></script>
+<script src="agent-observability.js?v=20261208-3"></script>
+<script src="matching.js?v=20261208-3"></script>
 <script>
 
 const nav = [...document.querySelectorAll("[data-page]")];
@@ -187,6 +187,7 @@ let page = "overview";
 let schedulerOpen = false;
 let province = "all";
 let smartTab = "rules";
+let failoverView = "list";
 let filter = "";
 let statusFilter = "";
 let eventArea = "";
@@ -320,7 +321,9 @@ function failover() {
       <input id="filter" type="search" aria-label="按模型名称搜索" placeholder="按模型名称搜索" value="${safe(filter)}">
       <div class="actions">${action("清空","failover-clear")}<button class="btn primary" type="submit">查询</button></div>
     </form>
-    <section class="panel failover-policies" aria-label="容灾策略列表"><div class="failover-list-toolbar">${create}</div>
+    <section class="panel failover-policies" aria-label="容灾策略"><div class="failover-list-toolbar">${create}
+      <div class="flow-options" role="group" aria-label="容灾策略视图">${[["list","列表"],["cards","卡片"]].map(([id,label])=>
+        `<button type="button" data-action="failover-view" data-id="${id}" aria-pressed="${failoverView===id}">${label}</button>`).join("")}</div></div>
     <div id="results">${failoverRows()}</div></section>`;
 }
 function routeValues(p, values, markFallback = false) {
@@ -341,27 +344,36 @@ function policyModelMark(id) {
 function failoverRows() {
   const filtered = matchingPolicies();
   const paging = paginate(filtered);
-  const cards = paging.items.map(p=>{
+  const asList = failoverView==="list";
+  const modelTag = asList ? "strong" : "h2";
+  const items = paging.items.map(p=>{
     const enabled=p.state!=="已停用";
     const status=p.state==="自动监控" ? "默认配比" : p.state;
     const evaluated=activity.find(e=>e.model===p.id && e.actor==="自动评估");
     const modified=activity.find(e=>e.model===p.id && e.actor==="原型操作员");
-    return `<article class="panel failover-card">
-      <header><div class="failover-model">
-        <div class="failover-model-name">${policyModelMark(p.id)}<h2>${safe(p.id)}</h2><button type="button" class="policy-switch" role="switch" aria-label="${safe(p.id)} 策略启用" aria-checked="${enabled}" data-action="toggle-policy" data-id="${safe(p.id)}">${enabled ? "启用" : "停用"}</button></div>
-        <small>${p.mode==="模型级" ? "模型级监控" : `${p.names.length-1} 个自营集群`} · 双级阈值保护</small></div>
-        <div class="failover-monitor"><div class="failover-status"><small>${safe(pendingFor(p)?.status || "已发布")} · 最近评估 ${safe(evaluated?.at || "—")}</small>
-        <span class="policy-state ${tone[status] || ""}">${safe(status)}</span></div>${editBtn('查看监控 <span aria-hidden="true">→</span>',"policy",p.id)}</div></header>
-      <div class="failover-card-ratios"><div><h3>正常目标配比</h3>${routeValues(p,p.baseline,true)}</div>
-        <div><h3>当前确认配比</h3>${routeValues(p,p.live,true)}</div></div>
-      ${p.target ? `<p class="failover-card-target">待发布目标 <strong>${pct(p.target)}</strong></p>` : ""}
-      <footer><small>最近修改　${safe([modified?.actor,p.modified].filter(Boolean).join(" · ") || "—")}</small><div class="actions">
+    const model=`<div class="failover-model"><div class="failover-model-name">${policyModelMark(p.id)}<${modelTag}>${safe(p.id)}</${modelTag}>
+      <button type="button" class="policy-switch" role="switch" aria-label="${safe(p.id)} 策略启用" aria-checked="${enabled}" data-action="toggle-policy" data-id="${safe(p.id)}">${enabled ? "启用" : "停用"}</button></div>
+      <small>${p.mode==="模型级" ? "模型级监控" : `${p.names.length-1} 个自营集群`} · 双级阈值保护</small></div>`;
+    const monitoring=`<div class="failover-monitor"><div class="failover-status"><small>${safe(pendingFor(p)?.status || "已发布")} · 最近评估 ${safe(evaluated?.at || "—")}</small>
+      <span class="policy-state ${tone[status] || ""}">${safe(status)}</span></div>${editBtn('查看监控 <span aria-hidden="true">→</span>',"policy",p.id)}</div>`;
+    const target=routeValues(p,p.baseline,true);
+    const live=routeValues(p,p.live,true);
+    const pending=p.target ? `<p class="failover-card-target">待发布目标 <strong>${pct(p.target)}</strong></p>` : "";
+    const lastEdit=`<small>最近修改　${safe([modified?.actor,p.modified].filter(Boolean).join(" · ") || "—")}</small>`;
+    const tools=`<div class="actions failover-actions">
         ${action("编辑","edit-policy",p.id)}${action("切流日志","model-logs",p.id)}
         ${action(p.state==="手动接管" ? "管理手动配比" : "手动接管","manual",p.id,false,!enabled || Boolean(p.target))}
         ${action("恢复验证","recovery-check",p.id)}
-      </div></footer></article>`;
+      </div>`;
+    if (asList) return `<tr><td>${model}</td><td>${monitoring}</td><td>${target}</td><td>${live}${pending}</td><td>${tools}${lastEdit}</td></tr>`;
+    return `<article class="panel failover-card"><header>${model}${monitoring}</header>
+      <div class="failover-card-ratios"><div><h3>正常目标配比</h3>${target}</div><div><h3>当前确认配比</h3>${live}</div></div>
+      ${pending}<footer>${lastEdit}${tools}</footer></article>`;
   }).join("");
-  return (cards ? `<div class="failover-grid">${cards}</div>` : '<p class="empty">没有匹配的容灾策略。</p>') + (filtered.length>pageSize ? paging.footer : "");
+  if (!items) return '<p class="empty">没有匹配的容灾策略。</p>';
+  const results = asList ? wrapTable(["入口模型","运行状态","正常目标配比","当前确认配比","操作"],items,"failover-table")
+    : `<div class="failover-grid">${items}</div>`;
+  return results + (filtered.length>pageSize ? paging.footer : "");
 }
 function events() {
   const areas = `<select id="eventArea" aria-label="按调度类型筛选"><option value="">全部调度类型</option>
@@ -817,6 +829,11 @@ document.addEventListener("click", e => {
     case "tab": smartTab=id; filter=""; listPage=1; render(); main.querySelector(`[data-action="tab"][data-id="${id}"]`)?.focus(); break;
     case "collapse-nav": showNavigation(button.getAttribute("aria-expanded")==="false"); break;
     case "refresh": renderRows(); announce("示例数据已刷新"); break;
+    case "failover-view":
+      failoverView=id;
+      for (const option of button.parentElement.querySelectorAll("button")) option.setAttribute("aria-pressed",String(option===button));
+      renderRows();
+      break;
     case "failover-clear":
       document.querySelector("#filter").value=filter="";
       document.querySelector("#statusFilter").value=statusFilter="";
