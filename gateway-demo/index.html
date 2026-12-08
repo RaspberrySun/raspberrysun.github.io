@@ -48,20 +48,14 @@ dialog{margin:0 0 0 auto;height:100%;max-height:none;width:min(515px,100%);max-w
 @media(max-width:940px){.stations{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.arrow{display:none}.kpi{padding:11px}.shell{grid-template-columns:215px minmax(0,1fr)}.nav{padding-inline:8px}}
 @media(max-width:680px){.appbar{padding-inline:10px}.appbar-leading{gap:10px}.app-logo{width:112px}.app-tools{display:none}.shell,.shell.is-collapsed{display:block}.nav-collapse{display:none}.side{position:static;height:auto;display:block;border-right:0;border-bottom:1px solid var(--line)}.workbench{min-height:44px;justify-content:flex-start;padding-inline:13px}.rail{display:flex;padding:5px 8px;border-right:0;border-bottom:1px solid var(--line);gap:5px}.rail-item{flex:0 0 auto;min-width:53px;height:43px}.rail-icon{width:15px;height:15px}.nav{grid-template-columns:repeat(4,minmax(0,1fr));padding:5px 7px;gap:3px}.nav button{text-align:center;white-space:normal;font-size:11px;padding:6px 2px;min-height:32px}.topbar{height:46px;padding-inline:13px}main{padding:15px 12px 25px}.heading{align-items:flex-start;flex-direction:column;gap:10px;margin-bottom:14px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kpi small{font-size:11px}.event-list{grid-template-columns:1fr;gap:0}.sample{display:none}.drawer-body,.drawer-head,.drawer-footer{padding-inline:15px}}
 .panel.table-panel{overflow:hidden}
-.list-count{font-size:12px;color:var(--subtle);white-space:nowrap}.heading:has(#policy-count){align-items:center;margin-bottom:30px}
-.table.policy-table{min-width:1060px;table-layout:fixed}
-.policy-table th,.policy-table td{padding:18px 20px}.policy-table td{height:110px;vertical-align:top}
-.policy-table th:nth-child(1){width:15.55%}.policy-table th:nth-child(2),.policy-table th:nth-child(3){width:22.67%}.policy-table th:nth-child(4){width:15.07%}.policy-table th:nth-child(5){width:11.37%}
-.policy-table td .actions{gap:9px 14px;align-items:start}.policy-table td .link:disabled{color:#637084;text-decoration:none}
-.route-values{display:grid;gap:5px;overflow-wrap:anywhere}.route-values .fallback-note{color:var(--subtle);font-size:11px}.route-values b{margin-left:5px}
-.policy-table .target-note{margin-top:6px;color:var(--amber)}
+.list-count{font-size:12px;color:var(--subtle);white-space:nowrap}
 .pagination{display:flex;gap:12px;align-items:center;justify-content:flex-end;padding:18px 20px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;flex-wrap:wrap}.pagination>span:first-child{margin-right:auto}.pagination select{width:86px}
 .packages{padding:24px 24px 12px;display:flex;align-items:center;gap:12px}.smart-panel .tabs{margin:0 24px;padding:0}.smart-panel .toolbar{padding:18px 24px}.smart-panel .search-group{margin-left:0}.smart-panel .smart-intro{margin:14px 24px 0;color:var(--subtle);font-size:13px}.smart-panel .callout{margin:12px 24px}
 @media(max-width:680px){.toolbar,.smart-panel .toolbar{padding:12px}.toolbar .search-group{width:100%;margin-left:0}.toolbar input{width:100%;min-width:0;flex:1}.pagination{padding:12px;gap:6px}}
 </style>
-<link rel="stylesheet" href="scheduler15.css?v=20261208-1">
-<link rel="stylesheet" href="agent-observability.css?v=20261208-1">
-<link rel="stylesheet" href="matching.css?v=20261208-1">
+<link rel="stylesheet" href="scheduler15.css?v=20261208-2">
+<link rel="stylesheet" href="agent-observability.css?v=20261208-2">
+<link rel="stylesheet" href="matching.css?v=20261208-2">
 </head>
 <body>
 <header class="appbar">
@@ -117,10 +111,10 @@ dialog{margin:0 0 0 auto;height:100%;max-height:none;width:min(515px,100%);max-w
 </div>
 <dialog id="detail" aria-labelledby="dialog-title"></dialog>
 <div id="toast" class="toast" role="status"></div>
-<script src="scheduler15.js?v=20261208-1"></script>
-<script src="joey-router.js?v=20261208-1"></script>
-<script src="agent-observability.js?v=20261208-1"></script>
-<script src="matching.js?v=20261208-1"></script>
+<script src="scheduler15.js?v=20261208-2"></script>
+<script src="joey-router.js?v=20261208-2"></script>
+<script src="agent-observability.js?v=20261208-2"></script>
+<script src="matching.js?v=20261208-2"></script>
 <script>
 
 const nav = [...document.querySelectorAll("[data-page]")];
@@ -317,32 +311,57 @@ function smartRows() {
 }
 const matchingPolicies = () => visible(policies).filter(p=>matches(p.id,p.title) && (!statusFilter || p.state===statusFilter));
 function failover() {
+  const refresh = '<button type="button" class="btn" data-action="refresh" aria-label="刷新策略" title="刷新策略"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 8a7 7 0 0 1 11.6-2L20 9M4 15l2.4 3A7 7 0 0 0 18 16"/></svg></button>';
   const create = action('<img src="assets/plus.svg" class="btn-icon" alt="">创建策略',"create-policy","",true);
-  return layoutHeader(`<span class="list-count" id="policy-count">共 ${matchingPolicies().length} 条策略</span>`) + `<section class="panel failover-toolbar">
-  ${toolbar("按模型名称搜索",["自动监控","切流中","手动接管","恢复中","已停用"],create)}</section>
-  <div id="results">${failoverRows()}</div>`;
+  const statuses=["","自动监控","切流中","手动接管","恢复中","已停用"];
+  return layoutHeader(`<div class="failover-heading-tools">${refresh}</div>`) + `
+    <form class="panel failover-filters" id="search-toolbar">
+      <label class="failover-state-filter"><span>运行状态</span><select id="statusFilter" aria-label="运行状态">${options(statuses,statusFilter,{"":"全部状态"})}</select></label>
+      <input id="filter" type="search" aria-label="按模型名称搜索" placeholder="按模型名称搜索" value="${safe(filter)}">
+      <div class="actions">${action("清空","failover-clear")}<button class="btn primary" type="submit">查询</button></div>
+    </form>
+    <section class="panel failover-policies" aria-label="容灾策略列表"><div class="failover-list-toolbar">${create}</div>
+    <div id="results">${failoverRows()}</div></section>`;
 }
 function routeValues(p, values, markFallback = false) {
   return `<div class="route-values">${values.map((value,i)=>{
     const backup = i === p.names.length-1;
     const destination = backup ? "转售/" + p.id : p.names[i]==="入口模型" ? p.id : p.names[i]+"/"+p.id;
-    return `<span>${safe(destination)} <b>${value}%</b>${backup && markFallback ? ' <span class="fallback-note">兜底</span>' : ""}</span>`;
+    return `<div><span>${safe(destination)}${backup && markFallback ? ' <small class="fallback-note">兜底</small>' : ""}</span><b>${value}%</b></div>`;
   }).join("")}</div>`;
 }
+function policyModelMark(id) {
+  const family = id.toLowerCase();
+  const file = /^(deepseek|demo-reasoning)/.test(family) ? "deepseek.webp"
+    : /^(glm|demo-general)/.test(family) ? "zai.webp"
+    : /^(qwen|demo-(?:text|mini))/.test(family) ? "qwen.svg" : "";
+  return file ? `<img class="policy-model-icon" src="assets/models/${file}" width="24" height="24" alt="">`
+    : `<span class="policy-model-icon policy-model-fallback" aria-hidden="true">${safe(id.slice(0,1).toUpperCase())}</span>`;
+}
 function failoverRows() {
-  const paging = paginate(matchingPolicies());
-  const cards = paging.items.map(p=>`<article class="panel failover-card">
-    <header><div><h2>${safe(p.id)}</h2><small>${scopeLabel(p.province)} · ${p.mode}监控</small></div>
-      <div class="actions">${badge(p.state==="自动监控" ? "默认配比" : p.state)}${badge(pendingFor(p)?.status || "已发布")}</div></header>
-    <div class="failover-card-ratios"><div><h3>正常目标配比</h3>${routeValues(p,p.baseline,true)}</div>
-      <div><h3>当前确认配比</h3>${routeValues(p,p.live)}</div></div>
-    ${p.target ? `<p class="failover-card-target">待发布目标 <strong>${pct(p.target)}</strong></p>` : ""}
-    <footer><small>${p.modified ? "最近修改 "+safe(p.modified) : "双级阈值保护"}</small><div class="actions">
-      ${editBtn("查看详情","policy",p.id)}${editBtn("编辑","edit-policy",p.id)}${editBtn("切流日志","model-logs",p.id)}
-      ${editBtn(p.state==="手动接管" ? "管理手动配比" : "手动接管","manual",p.id,p.state==="已停用" || Boolean(p.target))}
-      ${editBtn(p.state==="已停用" ? "启用" : "停用","toggle-policy",p.id)}
-    </div></footer></article>`).join("");
-  return (cards ? `<div class="failover-grid">${cards}</div>` : '<p class="panel empty">没有匹配的容灾策略。</p>') + paging.footer;
+  const filtered = matchingPolicies();
+  const paging = paginate(filtered);
+  const cards = paging.items.map(p=>{
+    const enabled=p.state!=="已停用";
+    const status=p.state==="自动监控" ? "默认配比" : p.state;
+    const evaluated=activity.find(e=>e.model===p.id && e.actor==="自动评估");
+    const modified=activity.find(e=>e.model===p.id && e.actor==="原型操作员");
+    return `<article class="panel failover-card">
+      <header><div class="failover-model">
+        <div class="failover-model-name">${policyModelMark(p.id)}<h2>${safe(p.id)}</h2><button type="button" class="policy-switch" role="switch" aria-label="${safe(p.id)} 策略启用" aria-checked="${enabled}" data-action="toggle-policy" data-id="${safe(p.id)}">${enabled ? "启用" : "停用"}</button></div>
+        <small>${p.mode==="模型级" ? "模型级监控" : `${p.names.length-1} 个自营集群`} · 双级阈值保护</small></div>
+        <div class="failover-monitor"><div class="failover-status"><small>${safe(pendingFor(p)?.status || "已发布")} · 最近评估 ${safe(evaluated?.at || "—")}</small>
+        <span class="policy-state ${tone[status] || ""}">${safe(status)}</span></div>${editBtn('查看监控 <span aria-hidden="true">→</span>',"policy",p.id)}</div></header>
+      <div class="failover-card-ratios"><div><h3>正常目标配比</h3>${routeValues(p,p.baseline,true)}</div>
+        <div><h3>当前确认配比</h3>${routeValues(p,p.live,true)}</div></div>
+      ${p.target ? `<p class="failover-card-target">待发布目标 <strong>${pct(p.target)}</strong></p>` : ""}
+      <footer><small>最近修改　${safe([modified?.actor,p.modified].filter(Boolean).join(" · ") || "—")}</small><div class="actions">
+        ${action("编辑","edit-policy",p.id)}${action("切流日志","model-logs",p.id)}
+        ${action(p.state==="手动接管" ? "管理手动配比" : "手动接管","manual",p.id,false,!enabled || Boolean(p.target))}
+        ${action("恢复验证","recovery-check",p.id)}
+      </div></footer></article>`;
+  }).join("");
+  return (cards ? `<div class="failover-grid">${cards}</div>` : '<p class="empty">没有匹配的容灾策略。</p>') + (filtered.length>pageSize ? paging.footer : "");
 }
 function events() {
   const areas = `<select id="eventArea" aria-label="按调度类型筛选"><option value="">全部调度类型</option>
@@ -398,8 +417,6 @@ function renderSchedulerNavigation() {
 function renderRows() {
   const results = document.querySelector("#results");
   if (results) results.innerHTML = {smart:smartRows,failover:failoverRows,events:eventRows}[page]();
-  const count = document.querySelector("#policy-count");
-  if (count) count.textContent = `共 ${matchingPolicies().length} 条策略`;
 }
 function go(next, keyword = "", area = "") {
   if (dialog.open) dialog.close();
@@ -531,6 +548,17 @@ function recoverForm(p) {
   showDrawer("取消手动接管",p.id,
     '<div class="callout">取消后恢复自动评估。按稳定观察期开启渐进回切，当前已发布配比保留到下一次发布确认。</div>',
     action("返回","policy",p.id)+submit("确认取消接管"),"recover:"+p.id);
+}
+function recoveryCheck(p) {
+  const pending=pendingFor(p);
+  const body=`<div class="block"><h3>恢复状态</h3>${pair("运行状态",badge(p.state))}
+    ${pair("当前确认配比",pct(p.live))}${pair("正常目标配比",pct(p.baseline))}
+    ${pending ? pair("发布状态",badge(pending.status)) : ""}</div>
+    <div class="block"><h3>渐进回切条件</h3>
+    ${pair("上游 429 普通阈值",p.threshold+"%")}${pair("稳定观察期",p.observe+" 分钟")}
+    ${pair("每次回切",p.recover+" 个百分点")}<p class="subtle">指标连续满足恢复条件后，自动评估会逐步回调至正常配比。</p></div>`;
+  showDrawer("恢复验证",p.id,body,action("关闭","close")+
+    (p.state==="手动接管" && !p.target ? action("取消接管","recover",p.id,true) : ""));
 }
 function editRule(r) {
   const current = r || {name:"",priority:50,strategy:"auto",threshold:.5,tag:"",bonus:.3,penalty:.15,tokens:"",description:"",exclude:""};
@@ -789,6 +817,12 @@ document.addEventListener("click", e => {
     case "tab": smartTab=id; filter=""; listPage=1; render(); main.querySelector(`[data-action="tab"][data-id="${id}"]`)?.focus(); break;
     case "collapse-nav": showNavigation(button.getAttribute("aria-expanded")==="false"); break;
     case "refresh": renderRows(); announce("示例数据已刷新"); break;
+    case "failover-clear":
+      document.querySelector("#filter").value=filter="";
+      document.querySelector("#statusFilter").value=statusFilter="";
+      listPage=1;
+      renderRows();
+      break;
     case "prev-page": case "next-page":
       listPage += op==="prev-page" ? -1 : 1;
       renderRows();
@@ -803,6 +837,7 @@ document.addEventListener("click", e => {
     case "model-logs": go("events",id,"failover"); break;
     case "manual": if (p) policyForm(p,true); break;
     case "recover": if (p) recoverForm(p); break;
+    case "recovery-check": if (p) recoveryCheck(p); break;
     case "event": eventDetails(byEvent(id)); break;
     case "publish": case "reject": case "retry": updatePublish(byEvent(id),op); break;
     case "rule": editRule(rules.find(item=>item.id===id)); break;
@@ -968,9 +1003,9 @@ dialog.addEventListener("submit", e => {
   render();
   announce("配置已保存，等待插件加载");
 });
-const prototypeSections = new Map([["#agent-observability","agent-usage"],["#capacity-matching","capacity"]]);
+const prototypeSections = new Map([["#agent-observability","agent-usage"],["#capacity-matching","capacity"],["#failover","failover"]]);
 page=prototypeSections.get(location.hash) || page;
-schedulerOpen=page==="capacity";
+schedulerOpen=page==="capacity" || page==="failover";
 window.addEventListener("hashchange",()=>{
   const target=prototypeSections.get(location.hash);
   if (target) go(target);
