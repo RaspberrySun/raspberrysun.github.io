@@ -53,9 +53,9 @@ dialog{margin:0 0 0 auto;height:100%;max-height:none;width:min(515px,100%);max-w
 .packages{padding:24px 24px 12px;display:flex;align-items:center;gap:12px}.smart-panel .tabs{margin:0 24px;padding:0}.smart-panel .toolbar{padding:18px 24px}.smart-panel .search-group{margin-left:0}.smart-panel .smart-intro{margin:14px 24px 0;color:var(--subtle);font-size:13px}.smart-panel .callout{margin:12px 24px}
 @media(max-width:680px){.toolbar,.smart-panel .toolbar{padding:12px}.toolbar .search-group{width:100%;margin-left:0}.toolbar input{width:100%;min-width:0;flex:1}.pagination{padding:12px;gap:6px}}
 </style>
-<link rel="stylesheet" href="scheduler15.css?v=20261208-3">
-<link rel="stylesheet" href="agent-observability.css?v=20261208-3">
-<link rel="stylesheet" href="matching.css?v=20261208-3">
+<link rel="stylesheet" href="scheduler15.css?v=20261208-4">
+<link rel="stylesheet" href="agent-observability.css?v=20261208-4">
+<link rel="stylesheet" href="matching.css?v=20261208-4">
 </head>
 <body>
 <header class="appbar">
@@ -111,10 +111,10 @@ dialog{margin:0 0 0 auto;height:100%;max-height:none;width:min(515px,100%);max-w
 </div>
 <dialog id="detail" aria-labelledby="dialog-title"></dialog>
 <div id="toast" class="toast" role="status"></div>
-<script src="scheduler15.js?v=20261208-3"></script>
-<script src="joey-router.js?v=20261208-3"></script>
-<script src="agent-observability.js?v=20261208-3"></script>
-<script src="matching.js?v=20261208-3"></script>
+<script src="scheduler15.js?v=20261208-4"></script>
+<script src="joey-router.js?v=20261208-4"></script>
+<script src="agent-observability.js?v=20261208-4"></script>
+<script src="matching.js?v=20261208-4"></script>
 <script>
 
 const nav = [...document.querySelectorAll("[data-page]")];
@@ -139,10 +139,9 @@ const pageDescriptions = {
   events:"查看调度配置变更和执行结果。",
 };
 const policies = [
-  {id:"demo-reasoning",title:"Demo Reasoning",province:"区域 A",mode:"集群级",state:"切流中",names:["推理集群 A","推理集群 B","转售兜底"],baseline:[70,30,0],live:[50,30,20],target:[40,30,30],threshold:6,severe:14,window:5,observe:12,step:10,recover:5},
-  {id:"demo-general",title:"demo-general",province:"区域 B",mode:"集群级",state:"自动监控",names:["推理集群 B","推理集群 C","转售兜底"],baseline:[60,40,0],live:[60,40,0],threshold:5,severe:15,window:5,observe:15,step:10,recover:5},
-  {id:"demo-text-pro",title:"Demo Text Pro",province:"区域 C",mode:"模型级",state:"手动接管",names:["入口模型","转售兜底"],baseline:[95,5],live:[85,15],threshold:4,severe:10,window:5,observe:15,step:10,recover:5},
-  {id:"demo-text-lite",title:"Demo Text Lite",province:"区域 A",mode:"模型级",state:"自动监控",names:["入口模型","转售兜底"],baseline:[100,0],live:[100,0],threshold:4,severe:10,window:5,observe:15,step:10,recover:5},
+  {id:"GLM-5.3",title:"GLM-5.3",province:"区域 B",mode:"集群级",state:"自动监控",names:["推理集群 B","推理集群 C","转售兜底"],baseline:[60,40,0],live:[60,40,0],threshold:5,severe:15,window:5,observe:15,step:10,recover:5},
+  {id:"deepseek-v4.1-flash-107",title:"deepseek-v4.1-flash-107",province:"区域 A",mode:"集群级",state:"切流中",names:["推理集群 A","推理集群 B","转售兜底"],baseline:[70,30,0],live:[50,30,20],target:[40,30,30],threshold:6,severe:14,window:5,observe:12,step:10,recover:5},
+  {id:"GLM-5.3-Flash",title:"GLM-5.3-Flash",province:"区域 C",mode:"模型级",state:"手动接管",names:["入口模型","转售兜底"],baseline:[95,5],live:[85,15],threshold:4,severe:10,window:5,observe:15,step:10,recover:5},
 ];
 const availableEntries = [
   {id:"demo-reasoning-plus",province:"区域 A"}, {id:"demo-general-lite",province:"区域 B"}, {id:"demo-mini",province:"区域 C"},
@@ -166,9 +165,9 @@ let models = [
 let configuredModelIds = new Set(models.map(model=>model.id));
 const isVirtualModel = name => name.toLowerCase()==="auto";
 const activity = [
-  {id:3,model:"demo-reasoning",province:"区域 A",at:"11:06:24",kind:"自动切流",actor:"自动评估",reason:"推理集群 A 上游 429 占比 9.1%，超过普通阈值 6%。",status:"待发布",from:[50,30,20],to:[40,30,30]},
-  {id:2,model:"demo-text-pro",province:"区域 C",at:"10:48:12",kind:"手动接管",actor:"网关运维",reason:"维护前预分流至转售兜底。",status:"已发布",from:[100,0],to:[85,15]},
-  {id:1,model:"demo-general",province:"区域 B",at:"10:21:06",kind:"渐进回切",actor:"自动评估",reason:"推理集群 B 在试放后连续正常满 15 分钟。",status:"已发布",from:[55,40,5],to:[60,40,0]},
+  {id:3,model:"deepseek-v4.1-flash-107",province:"区域 A",at:"11:06:24",kind:"自动切流",actor:"自动评估",reason:"推理集群 A 上游 429 占比 9.1%，超过普通阈值 6%。",status:"待发布",from:[50,30,20],to:[40,30,30]},
+  {id:2,model:"GLM-5.3-Flash",province:"区域 C",at:"10:48:12",kind:"手动接管",actor:"网关运维",reason:"维护前预分流至转售兜底。",status:"已发布",from:[100,0],to:[85,15]},
+  {id:1,model:"GLM-5.3",province:"区域 B",at:"10:21:06",kind:"渐进回切",actor:"自动评估",reason:"推理集群 B 在试放后连续正常满 15 分钟。",status:"已发布",from:[55,40,5],to:[60,40,0]},
 ];
 const matchingHistoryKey = "raspberrysun.gateway-demo.records.v1";
 let matchingHistory = [];

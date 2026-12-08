@@ -1,7 +1,7 @@
 
 const designTpd = 120_000_000_000;
 const designTpm = designTpd / 1440;
-const tokenPerRequest = {"demo-reasoning":4096,"demo-text-lite":2048,"demo-general":6144,"demo-text-pro":3072};
+const tokenPerRequest = {"deepseek-v4.1-flash-107":4096,"demo-text-lite":2048,"GLM-5.3":6144,"GLM-5.3-Flash":3072};
 const destinations = {
   demoPoolA:{label:"推理集群 A",group:"owned",failureRate:.0012},
   demoPoolB:{label:"推理集群 B",group:"owned",failureRate:.0021},
@@ -12,22 +12,22 @@ const destinations = {
 };
 const isFallbackDestination = id => destinations[id]?.group==="fallback";
 const trafficMix = [
-  {province:"区域 A",site:"siteA",entry:"auto",model:"demo-reasoning",destination:"demoPoolA",rps:42},
-  {province:"区域 A",site:"siteB",entry:"auto",model:"demo-reasoning",destination:"demoPoolA",rps:17},
-  {province:"区域 A",site:"siteB",entry:"cluster",model:"demo-reasoning",destination:"demoPoolA",rps:4},
+  {province:"区域 A",site:"siteA",entry:"auto",model:"deepseek-v4.1-flash-107",destination:"demoPoolA",rps:42},
+  {province:"区域 A",site:"siteB",entry:"auto",model:"deepseek-v4.1-flash-107",destination:"demoPoolA",rps:17},
+  {province:"区域 A",site:"siteB",entry:"cluster",model:"deepseek-v4.1-flash-107",destination:"demoPoolA",rps:4},
   {province:"区域 A",site:"siteA",entry:"direct",model:"demo-text-lite",destination:"demoPoolA",rps:8},
   {province:"区域 A",site:"siteA",entry:"cluster",model:"demo-text-lite",destination:"demoPoolA",rps:6},
-  {province:"区域 A",site:"siteA",entry:"auto",model:"demo-reasoning",destination:"resale",rps:5},
-  {province:"区域 A",site:"siteB",entry:"auto",model:"demo-reasoning",destination:"resale",rps:3},
-  {province:"区域 B",site:"siteA",entry:"auto",model:"demo-general",destination:"demoPoolB",rps:24},
-  {province:"区域 B",site:"siteB",entry:"auto",model:"demo-general",destination:"demoPoolB",rps:9},
-  {province:"区域 B",site:"siteB",entry:"cluster",model:"demo-general",destination:"demoPoolB",rps:4},
-  {province:"区域 B",site:"siteA",entry:"direct",model:"demo-general",destination:"demoPoolB",rps:14},
-  {province:"区域 B",site:"siteA",entry:"cluster",model:"demo-general",destination:"demoPoolB",rps:5},
-  {province:"区域 C",site:"siteA",entry:"direct",model:"demo-text-pro",destination:"demoPoolC",rps:20},
-  {province:"区域 C",site:"siteB",entry:"auto",model:"demo-text-pro",destination:"demoPoolC",rps:7},
-  {province:"区域 C",site:"siteB",entry:"cluster",model:"demo-text-pro",destination:"demoPoolC",rps:4},
-  {province:"区域 C",site:"siteA",entry:"direct",model:"demo-text-pro",destination:"resale",rps:4},
+  {province:"区域 A",site:"siteA",entry:"auto",model:"deepseek-v4.1-flash-107",destination:"resale",rps:5},
+  {province:"区域 A",site:"siteB",entry:"auto",model:"deepseek-v4.1-flash-107",destination:"resale",rps:3},
+  {province:"区域 B",site:"siteA",entry:"auto",model:"GLM-5.3",destination:"demoPoolB",rps:24},
+  {province:"区域 B",site:"siteB",entry:"auto",model:"GLM-5.3",destination:"demoPoolB",rps:9},
+  {province:"区域 B",site:"siteB",entry:"cluster",model:"GLM-5.3",destination:"demoPoolB",rps:4},
+  {province:"区域 B",site:"siteA",entry:"direct",model:"GLM-5.3",destination:"demoPoolB",rps:14},
+  {province:"区域 B",site:"siteA",entry:"cluster",model:"GLM-5.3",destination:"demoPoolB",rps:5},
+  {province:"区域 C",site:"siteA",entry:"direct",model:"GLM-5.3-Flash",destination:"demoPoolC",rps:20},
+  {province:"区域 C",site:"siteB",entry:"auto",model:"GLM-5.3-Flash",destination:"demoPoolC",rps:7},
+  {province:"区域 C",site:"siteB",entry:"cluster",model:"GLM-5.3-Flash",destination:"demoPoolC",rps:4},
+  {province:"区域 C",site:"siteA",entry:"direct",model:"GLM-5.3-Flash",destination:"resale",rps:4},
 ];
 const tokenRate = item => item.rps * tokenPerRequest[item.model] * 60;
 const flowTpm = items => items.reduce((sum,item)=>sum+tokenRate(item),0);
