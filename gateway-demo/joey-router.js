@@ -1,5 +1,5 @@
 
-const joeyConfig = {
+let joeyConfig = {
   enabled:true,
   decider_model:"baselabs/joey-1",
   decider_service_name:"demo-intent.example.invalid",
@@ -60,7 +60,7 @@ function editJoey() {
       ${number("低置信度降权阈值","min_confidence",c.min_confidence,0,1,.01)}
       ${number("调用超时（ms）","group_timeout_ms",c.group_timeout_ms,1,60000)}
     </div><small class="subtle">关键词低于调用阈值时调用。语义置信度低于降权阈值时按比例减小权重，超时回退关键词信号。</small>`);
-  showDrawer("编辑 Joey-1 决策配置","智能调度 · 示例套餐",service+strategy+'<p class="error" role="alert" hidden></p>',
+  showDrawer("编辑 Joey-1 决策配置",smartPackage.name,service+strategy+'<p class="error" role="alert" hidden></p>',
     action("取消","close")+submit("保存配置"),"joey");
 }
 function saveJoey(form,data) {
@@ -82,6 +82,7 @@ function saveJoey(form,data) {
   announce("Joey-1 配置已保存，等待插件加载");
 }
 function applyJoeyDecision(signals,scenario,prompt) {
+  if (signals.length<2) return {signals,reason:"当前套餐仅有通用规则，直接匹配。"};
   const general = signals.find(item=>item.rule.id==="default");
   const ranked = signals.filter(item=>item!==general).sort((a,b)=>b.score-a.score);
   const strongest = ranked.find(item=>item.score>0);

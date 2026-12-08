@@ -59,9 +59,9 @@ dialog{margin:0 0 0 auto;height:100%;max-height:none;width:min(515px,100%);max-w
 .packages{padding:24px 24px 12px;display:flex;align-items:center;gap:12px}.smart-panel .tabs{margin:0 24px;padding:0}.smart-panel .toolbar{padding:18px 24px}.smart-panel .search-group{margin-left:0}.smart-panel .smart-intro{margin:14px 24px 0;color:var(--subtle);font-size:13px}.smart-panel .callout{margin:12px 24px}
 @media(max-width:680px){.toolbar,.smart-panel .toolbar{padding:12px}.toolbar .search-group{width:100%;margin-left:0}.toolbar input{width:100%;min-width:0;flex:1}.pagination{padding:12px;gap:6px}}
 </style>
-<link rel="stylesheet" href="scheduler15.css?v=20261202-7">
-<link rel="stylesheet" href="agent-observability.css?v=20261202-7">
-<link rel="stylesheet" href="matching.css?v=20261202-7">
+<link rel="stylesheet" href="scheduler15.css?v=20261208-1">
+<link rel="stylesheet" href="agent-observability.css?v=20261208-1">
+<link rel="stylesheet" href="matching.css?v=20261208-1">
 </head>
 <body>
 <header class="appbar">
@@ -117,10 +117,10 @@ dialog{margin:0 0 0 auto;height:100%;max-height:none;width:min(515px,100%);max-w
 </div>
 <dialog id="detail" aria-labelledby="dialog-title"></dialog>
 <div id="toast" class="toast" role="status"></div>
-<script src="scheduler15.js?v=20261202-7"></script>
-<script src="joey-router.js?v=20261202-7"></script>
-<script src="agent-observability.js?v=20261202-7"></script>
-<script src="matching.js?v=20261202-7"></script>
+<script src="scheduler15.js?v=20261208-1"></script>
+<script src="joey-router.js?v=20261208-1"></script>
+<script src="agent-observability.js?v=20261208-1"></script>
+<script src="matching.js?v=20261208-1"></script>
 <script>
 
 const nav = [...document.querySelectorAll("[data-page]")];
@@ -153,12 +153,12 @@ const policies = [
 const availableEntries = [
   {id:"demo-reasoning-plus",province:"区域 A"}, {id:"demo-general-lite",province:"区域 B"}, {id:"demo-mini",province:"区域 C"},
 ];
-const rules = [
+let rules = [
   {id:"code",name:"代码与技术问答",priority:90,tokens:"代码, Python, SQL, 报错",description:"代码分析、排错和技术实现请求。",tag:"代码",exclude:"",strategy:"performance",threshold:.65,bonus:.35,penalty:.2},
   {id:"analysis",name:"分析与总结",priority:60,tokens:"分析, 总结, 比较",description:"总结材料、比较方案或分析数据。",tag:"推理",exclude:"",strategy:"auto",threshold:.55,bonus:.3,penalty:.15},
   {id:"default",name:"通用对话",priority:0,tokens:"",description:"常规问答和无法归入专门类别的请求。",tag:"",exclude:"",strategy:"cost",threshold:0,bonus:0,penalty:0},
 ];
-const models = [
+let models = [
   {"id":"demo-vision-fast","province":"all","tags":"vision、code、reasoning、translation、summary、creative、document","tier":"中","exchange":24,"kind":"文本","syncMode":"0","preDeductBeans":0,"performance":80},
   {"id":"demo-language-pro","province":"all","tags":"code、reasoning、translation、summary、creative","tier":"高","exchange":58,"kind":"文本","syncMode":"0","preDeductBeans":0,"performance":88},
   {"id":"demo-language-fast","province":"all","tags":"vision、code、reasoning、translation、summary、creative","tier":"轻量","exchange":16,"kind":"文本","syncMode":"0","preDeductBeans":0,"performance":72},
@@ -169,7 +169,7 @@ const models = [
   {"id":"auto","province":"all","tags":"","tier":"","exchange":0.01,"kind":"文本","syncMode":"0","preDeductBeans":0,"performance":75},
   {"id":"demo-multimodal","province":"all","tags":"vision、code、reasoning、casual","tier":"轻量","exchange":12,"kind":"文本","syncMode":"0","preDeductBeans":0,"performance":72},
 ];
-const configuredModelIds = new Set(models.map(model=>model.id));
+let configuredModelIds = new Set(models.map(model=>model.id));
 const isVirtualModel = name => name.toLowerCase()==="auto";
 const activity = [
   {id:3,model:"demo-reasoning",province:"区域 A",at:"11:06:24",kind:"自动切流",actor:"自动评估",reason:"推理集群 A 上游 429 占比 9.1%，超过普通阈值 6%。",status:"待发布",from:[50,30,20],to:[40,30,30]},
@@ -201,6 +201,25 @@ let pageSize = 10;
 let activeOpener;
 let toastTimer;
 let draft = null;
+const smartPackages = [
+  {id:"personal",name:"MT 套餐 · 个人版",count:models.length},
+  {id:"coding",name:"Coding Plan · 专业版",count:5},
+  {id:"enterprise",name:"Token Plan · 企业版",count:7},
+  {id:"campus",name:"MT 套餐 · 校园版",count:3},
+].map((item,index)=>({...item,revision:1,draft:null,
+  rules:index ? structuredClone(rules) : rules,
+  models:index ? structuredClone(models) : models,
+  pool:index ? new Set(models.filter(m=>m.id!=="auto").slice(0,item.count).map(m=>m.id).concat("auto")) : configuredModelIds,
+  joey:index ? structuredClone(joeyConfig) : joeyConfig,
+}));
+let smartPackage = smartPackages[0];
+function selectSmartPackage(id) {
+  const next=smartPackages.find(item=>item.id===id);
+  if (!next || next===smartPackage) return;
+  smartPackage.draft=draft;
+  smartPackage=next;
+  ({rules,models,pool:configuredModelIds,joey:joeyConfig,draft}=next);
+}
 
 const safe = (value) => String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const strategyNames = {auto:"综合",cost:"成本优先",performance:"性能优先"};
@@ -242,7 +261,7 @@ function allocation(values, names = []) {
 function layoutHeader(buttons = "") {
   const inScheduler = page !== "overview";
   const records = inScheduler && page!=="events" ? action("执行记录","config-records",page) : "";
-  return `<header class="heading"><div><h1 tabindex="-1" id="page-title">${inScheduler ? schedulerSections[page] : "全局流量调度"}</h1><p>${pageDescriptions[page]}</p></div><div class="actions">${records}${buttons}</div></header>`;
+  return `<header class="heading"><div><h1 tabindex="-1" id="page-title">${inScheduler ? schedulerSections[page] : "调度总览"}</h1><p>${pageDescriptions[page]}</p></div><div class="actions">${records}${buttons}</div></header>`;
 }
 function toolbar(label, choices = [], lead = "", filters = "") {
   return `<form class="toolbar" id="search-toolbar">${lead}<div class="search-group">
@@ -260,14 +279,16 @@ function smart() {
     <div class="actions">${action("刷新","refresh")}
       ${action('<img src="assets/plus.svg" class="btn-icon" alt="">新增模型',"model-add","",true,draft?.status==="待插件加载")}</div>
   </form>`;
-  return layoutHeader(action("调度试算","simulate","",true)) + `<section class="panel table-panel smart-panel">
-    <div class="packages"><span class="btn primary">示例套餐</span>${draft ? badge(draft.status) : ""}</div>
+  const packages=smartPackages.map(p=>`<button type="button" class="smart-package" data-action="smart-package" data-id="${p.id}" aria-pressed="${p===smartPackage}">
+    <strong>${p.name}</strong><span>意图规则 ${p.rules.length} 条 · 候选模型 ${[...p.pool].filter(id=>!isVirtualModel(id)).length} 个</span>
+    <small>v${p.revision} · ${(p===smartPackage ? draft : p.draft)?.status==="待插件加载" ? "待插件加载" : "示例配置"}</small></button>`).join("");
+  return layoutHeader(action("调度试算","simulate","",true)) + `<section class="panel smart-packages" aria-label="智能调度套餐">${packages}</section><section class="panel table-panel smart-panel">
     <div class="tabs" aria-label="配置类型">
       ${Object.entries({rules:"意图规则",joey:"Joey-1 决策",models:"模型配置"}).map(([id,label])=>`<button type="button" data-action="tab" data-id="${id}" aria-pressed="${smartTab===id}">${label}</button>`).join("")}
     </div>
     ${draft ? `<div class="callout ${draft.status==="待插件加载" ? "warning" : ""}">${draft.status==="待插件加载" ? "配置已保存，试算继续使用插件上次加载的配置。" : "试算已使用本次加载的配置。"} ${draft.status==="待插件加载" ? editBtn("模拟插件加载","load-plugin","") : ""}</div>` : ""}
-    ${smartTab==="joey" ? joeyPanel() : `<p class="smart-intro">${isRules ? "定义意图关键词和语义描述，配置模型能力过滤和打分系数。" : "维护演示候选模型。配置变更在模拟插件加载后生效。"}</p>
-    ${isRules ? toolbar("按意图名称或标签搜索") : modelTools}
+    ${smartTab==="joey" ? joeyPanel() : `<p class="smart-intro">${isRules ? "定义意图关键词和语义描述，配置模型能力过滤和打分系数。" : "管理所选套餐的候选模型与兑换配置。"}</p>
+    ${isRules ? toolbar("按意图名称或关键词搜索",[],action("新增意图规则","rule-add","",true,draft?.status==="待插件加载")) : modelTools}
     <div id="results">${smartRows()}</div>`}
   </section>`;
 }
@@ -277,7 +298,7 @@ function smartRows() {
     const rows = paging.items.map(r=>`
       <tr><td><strong>${safe(r.name)}</strong><small class="subtle">${safe(r.description || "")}</small></td><td>${r.priority}</td><td>${safe(r.tokens || "—")}</td>
       <td>${safe(r.tag || "不过滤")}</td><td>${safe(r.exclude || "—")}</td><td>${strategyNames[r.strategy]}</td><td>${r.threshold}</td>
-      <td>${editBtn("编辑","rule",r.id)}</td></tr>`).join("");
+      <td><div class="actions">${editBtn("编辑","rule",r.id,draft?.status==="待插件加载")} ${r.id!=="default" ? editBtn("删除","rule-remove",r.id,draft?.status==="待插件加载") : ""}</div></td></tr>`).join("");
     return wrapTable(["意图名称","优先级","关键词","能力标签","排除标签","策略","阈值","操作"],rows || noRows(8,"没有匹配的意图规则。")) + paging.footer;
   }
   const pending = draft?.status==="待插件加载";
@@ -297,9 +318,9 @@ function smartRows() {
 const matchingPolicies = () => visible(policies).filter(p=>matches(p.id,p.title) && (!statusFilter || p.state===statusFilter));
 function failover() {
   const create = action('<img src="assets/plus.svg" class="btn-icon" alt="">创建策略',"create-policy","",true);
-  return layoutHeader(`<span class="list-count" id="policy-count">共 ${matchingPolicies().length} 条策略</span>`) + `<section class="panel table-panel">
-  ${toolbar("按模型名称搜索",[],create)}
-  <div id="results">${failoverRows()}</div></section>`;
+  return layoutHeader(`<span class="list-count" id="policy-count">共 ${matchingPolicies().length} 条策略</span>`) + `<section class="panel failover-toolbar">
+  ${toolbar("按模型名称搜索",["自动监控","切流中","手动接管","恢复中","已停用"],create)}</section>
+  <div id="results">${failoverRows()}</div>`;
 }
 function routeValues(p, values, markFallback = false) {
   return `<div class="route-values">${values.map((value,i)=>{
@@ -310,17 +331,18 @@ function routeValues(p, values, markFallback = false) {
 }
 function failoverRows() {
   const paging = paginate(matchingPolicies());
-  const rows = paging.items.map(p=>`
-   <tr><td><strong>${p.id}</strong><small class="subtle">${p.mode==="模型级" ? "模型级监控" : (p.names.length-1)+" 个自营集群"} · 双级阈值保护</small></td>
-   <td>${routeValues(p,p.baseline,true)}</td><td>${routeValues(p,p.live)}
-     ${p.target ? `<small class="target-note">待发布目标 ${pct(p.target)}</small>` : ""}</td>
-   <td>${badge(p.state==="自动监控" ? "默认配比" : p.state)}<small class="subtle">${pendingFor(p)?.status || "已发布"}</small><small class="subtle">最近评估 2026-11-25 11:05:00</small></td>
-   <td>示例运维<small class="subtle">${p.modified || "2026-11-25 10:00:00"}</small></td>
-   <td><div class="actions">${editBtn("查看监控","policy",p.id)} ${editBtn("编辑","edit-policy",p.id)}
-     ${editBtn(p.state==="已停用" ? "启用" : "停用","toggle-policy",p.id)} ${editBtn("切流日志","model-logs",p.id)}
-     ${p.state==="已停用" || p.target ? '<button type="button" class="link" disabled>手动接管</button>' : editBtn(p.state==="手动接管" ? "管理手动配比" : "手动接管","manual",p.id)}
-   </div></td></tr>`).join("");
-  return wrapTable(["入口模型","正常目标配比","当前确认配比","运行状态","最近修改","操作"],rows || noRows(6,"没有匹配的容灾策略。"),"policy-table") + paging.footer;
+  const cards = paging.items.map(p=>`<article class="panel failover-card">
+    <header><div><h2>${safe(p.id)}</h2><small>${scopeLabel(p.province)} · ${p.mode}监控</small></div>
+      <div class="actions">${badge(p.state==="自动监控" ? "默认配比" : p.state)}${badge(pendingFor(p)?.status || "已发布")}</div></header>
+    <div class="failover-card-ratios"><div><h3>正常目标配比</h3>${routeValues(p,p.baseline,true)}</div>
+      <div><h3>当前确认配比</h3>${routeValues(p,p.live)}</div></div>
+    ${p.target ? `<p class="failover-card-target">待发布目标 <strong>${pct(p.target)}</strong></p>` : ""}
+    <footer><small>${p.modified ? "最近修改 "+safe(p.modified) : "双级阈值保护"}</small><div class="actions">
+      ${editBtn("查看详情","policy",p.id)}${editBtn("编辑","edit-policy",p.id)}${editBtn("切流日志","model-logs",p.id)}
+      ${editBtn(p.state==="手动接管" ? "管理手动配比" : "手动接管","manual",p.id,p.state==="已停用" || Boolean(p.target))}
+      ${editBtn(p.state==="已停用" ? "启用" : "停用","toggle-policy",p.id)}
+    </div></footer></article>`).join("");
+  return (cards ? `<div class="failover-grid">${cards}</div>` : '<p class="panel empty">没有匹配的容灾策略。</p>') + paging.footer;
 }
 function events() {
   const areas = `<select id="eventArea" aria-label="按调度类型筛选"><option value="">全部调度类型</option>
@@ -511,8 +533,8 @@ function recoverForm(p) {
     action("返回","policy",p.id)+submit("确认取消接管"),"recover:"+p.id);
 }
 function editRule(r) {
-  const current = draft?.type==="rule" && draft.id===r.id && draft.status==="待插件加载" ? draft.values : r;
-  const body = `<div class="field-grid">${number("优先级","priority",current.priority,0,999)}
+  const current = r || {name:"",priority:50,strategy:"auto",threshold:.5,tag:"",bonus:.3,penalty:.15,tokens:"",description:"",exclude:""};
+  const body = `${input("意图名称","name",current.name)}<div class="field-grid">${number("优先级","priority",current.priority,0,999)}
     ${selectField("选择策略","strategy",Object.keys(strategyNames),current.strategy,strategyNames)}
     ${number("信号阈值","threshold",current.threshold,0,1,.01)}
     ${input("能力标签","tag",current.tag)}
@@ -522,7 +544,7 @@ function editRule(r) {
     ${input("语义描述（Joey-1 优先使用）","description",current.description || "")}
     ${input("排除能力标签（逗号分隔）","exclude",current.exclude)}
     <div class="callout">配置保存后由插件加载。执行记录会显示加载状态。</div><p class="error" role="alert" hidden></p>`;
-  showDrawer("编辑意图规则",r.name,body,action("取消","close")+submit("保存配置"),"rule:"+r.id);
+  showDrawer(r ? "编辑意图规则" : "新增意图规则",smartPackage.name,body,action("取消","close")+submit("保存配置"),r ? "rule:"+r.id : "rule-add");
 }
 const modelTiers = {"":"未配置",高:"高 · high",中高:"中高 · medium_high",中:"中 · medium",轻量:"轻量 · light"};
 const modelKinds = {文本:"文本 · text",图像:"图像 · image",视频:"视频 · video"};
@@ -548,7 +570,7 @@ function editModel(m) {
     <label class="form-field"><span>异步预扣豆数</span><input name="preDeductBeans" type="number" step="any" min="0" value="${current.preDeductBeans===undefined && m ? 0 : (current.preDeductBeans ?? "")}">
       <small>选填，填写时须大于等于 0，用于视频异步模型。</small></label>
     <p class="error" role="alert" hidden></p>`;
-  showDrawer(m ? "编辑模型配置" : "新增模型","智能调度 · 示例套餐",body,
+  showDrawer(m ? "编辑模型配置" : "新增模型",smartPackage.name,body,
     action("取消","close")+submit("保存"),m ? "model:"+m.id : "pool-add");
 }
 function updateModelTags(form) {
@@ -605,20 +627,28 @@ function eventDetails(e) {
     ${p && e.from && e.to ? `<div class="block"><h3>配比变化</h3>${pair("变更前",pct(e.from))}${pair("目标配比",pct(e.to))}<small class="muted">${safe(p.names.join(" / "))}</small></div>` : ""}
     ${e.status==="待发布" ? '<div class="callout warning">目标配比正在等待发布确认，入口模型继续显示上次已发布的配比。</div>' : ""}
     ${e.status==="发布失败" ? '<div class="callout danger">发布未确认。可重试发布同一目标配比。</div>' : ""}`;
-  let buttons = e.poolChange ? action("查看模型配置","model-pool-open") :
-    e.decisionModel==="joey" ? action("查看 Joey-1 配置","joey-open") :
+  let buttons = e.poolChange ? action("查看模型配置","model-pool-open",e.packageId) :
+    e.decisionModel==="joey" ? action("查看 Joey-1 配置","joey-open",e.packageId) :
     e.framework ? action("查看调度配置","v15-review",e.model,true) : p ? action("查看容灾策略","policy",p.id) : action("查看智能调度","go","smart");
   if (e.status==="待发布") buttons += action("模拟发布失败","reject",e.id)+action("模拟发布成功","publish",e.id,true);
   if (e.status==="发布失败") buttons += action("重试发布","retry",e.id,true);
   showDrawer(e.kind,e.model,details,buttons);
 }
 function simulator() {
-  const body = `<div class="callout">试算使用当前已加载的智能调度配置，展示选模结果。</div>
-    ${selectField("请求入口","entry",["auto",...models.filter(m=>!isVirtualModel(m.id)).map(m=>m.id)],"auto",{auto:"Auto · 示例套餐"})}
+  const body = `
+    ${selectField("请求入口","entry",["auto",...models.filter(m=>!isVirtualModel(m.id)).map(m=>m.id)],"auto",{auto:"Auto · "+smartPackage.name})}
     ${selectField("Joey-1 模拟场景（Auto）","scenario",Object.keys(joeyScenarios),"success",joeyScenarios)}
-    <label class="form-field"><span>请求内容</span><textarea name="sample" rows="3" required>帮我看看这段代码为何一直没有输出。</textarea></label>
-    <div id="sim-result" aria-live="polite"></div>`;
-  showDrawer("调度试算","示例请求",body,action("关闭","close")+submit("运行试算"),"simulate");
+    <label class="form-field"><span>请求内容</span><textarea name="sample" rows="4" maxlength="200" required aria-describedby="sample-length">帮我看看这段代码为何一直没有输出。</textarea><small id="sample-length" class="sample-length"></small></label>
+    <div>${submit("运行试算")}</div>
+    <section class="sim-output"><h3>试算结果</h3><div id="sim-result" aria-live="polite"><p class="subtle">运行试算后查看候选池、意图匹配和模型选择。</p></div></section>`;
+  showDrawer("调度试算",smartPackage.name,body,action("关闭","close"),"simulate");
+  const field=dialog.querySelector('textarea[name="sample"]');
+  const length=dialog.querySelector("#sample-length");
+  const syncLength=()=>{length.textContent=`${field.value.length} / 200`;};
+  field.addEventListener("input",syncLength);
+  syncLength();
+  const entry=dialog.querySelector('[name="entry"]');
+  entry.addEventListener("change",()=>{dialog.querySelector('[name="scenario"]').disabled=entry.value!=="auto";});
 }
 const tags = text => text.split(/[,，、\n]/).map(value=>value.trim()).filter(Boolean);
 const nowStamp = () => new Date().toLocaleString("sv-SE",{timeZone:"Asia/Shanghai",dateStyle:"short",timeStyle:"medium"});
@@ -634,7 +664,7 @@ function resolveRequest(entry,sample,scenario) {
   });
   const decision = auto ? applyJoeyDecision(signals,scenario,prompt) : undefined;
   if (decision?.reuse) {
-    return {picked:catalog[0],decision,candidates};
+    return {picked:candidates[0],decision,candidates};
   }
   const chosen = auto ? decision.signals.filter(({rule,score})=>score>=rule.threshold && score>0)
     .sort((a,b)=>b.rule.priority-a.rule.priority)[0] : undefined;
@@ -657,7 +687,7 @@ function tryRoute(data) {
   const entry = data.get("entry");
   const auto = entry==="auto";
   const {ruleMatch:chosen,picked,decision,candidates} = resolveRequest(entry,data.get("sample"),data.get("scenario"));
-  const steps = `<div class="block"><h3>试算结果</h3>
+  const steps = `<div class="block">
     ${auto ? `<div class="result-step"><b>当前 Auto 候选池</b><small>${safe(candidates.map(m=>m.id).join("、") || "当前范围暂无候选模型")}</small></div>` : ""}
     ${joeyResult(decision)}
     ${decision?.reuse ? "" : `<div class="result-step"><b>${auto ? "意图匹配" : "指定模型"}</b><small>${chosen ? `${safe(chosen.rule.name)} · 信号 ${chosen.score.toFixed(2)} / 阈值 ${chosen.rule.threshold}` : (auto ? "没有命中规则" : safe(entry))}</small></div>`}
@@ -671,7 +701,7 @@ function addEvent(properties) {
     actor:"原型操作员",
     ...properties,
   };
-
+  if (event.kind==="智能调度配置变更") Object.assign(event,{model:smartPackage.name,packageId:smartPackage.id});
   activity.unshift(event);
   if (event.capacity) {
     const time = new Date().toLocaleString("zh-CN",{timeZone:"Asia/Shanghai",hour12:false});
@@ -707,11 +737,14 @@ function loadPlugin() {
     } else {
       configuredModelIds.delete(draft.id);
     }
-  } else {
+  } else if (draft.type==="rule-add") rules.push(draft.values);
+  else if (draft.type==="rule-remove") rules.splice(rules.findIndex(rule=>rule.id===draft.id),1);
+  else {
     const items = draft.type==="rule" ? rules : models;
     const destination = draft.type==="joey" ? joeyConfig : items.find(item=>item.id===draft.id);
     Object.assign(destination,draft.values);
   }
+  smartPackage.revision+=1;
   draft.status = "插件已加载";
   byEvent(draft.event).status = draft.status;
   render();
@@ -746,6 +779,13 @@ document.addEventListener("click", e => {
       button.focus();
       break;
     case "config-records": go("events","",id); break;
+    case "smart-package":
+      selectSmartPackage(id);
+      filter="";
+      listPage=1;
+      render();
+      main.querySelector(`[data-action="smart-package"][data-id="${id}"]`)?.focus();
+      break;
     case "tab": smartTab=id; filter=""; listPage=1; render(); main.querySelector(`[data-action="tab"][data-id="${id}"]`)?.focus(); break;
     case "collapse-nav": showNavigation(button.getAttribute("aria-expanded")==="false"); break;
     case "refresh": renderRows(); announce("示例数据已刷新"); break;
@@ -766,6 +806,13 @@ document.addEventListener("click", e => {
     case "event": eventDetails(byEvent(id)); break;
     case "publish": case "reject": case "retry": updatePublish(byEvent(id),op); break;
     case "rule": editRule(rules.find(item=>item.id===id)); break;
+    case "rule-add": editRule(); break;
+    case "rule-remove": {
+      const rule=rules.find(item=>item.id===id && item.id!=="default");
+      if (rule) showDrawer("删除意图规则",smartPackage.name,`<div class="callout warning">确认移除「${safe(rule.name)}」？配置加载后生效。</div><p class="error" role="alert" hidden></p>`,
+        action("取消","close")+submit("确认删除"),"rule-remove:"+id);
+      break;
+    }
     case "model": editModel(models.find(item=>item.id===id)); break;
     case "model-add": editModel(); break;
     case "model-tag": {
@@ -778,10 +825,10 @@ document.addEventListener("click", e => {
       break;
     }
     case "model-remove": removeModel(models.find(item=>item.id===id)); break;
-    case "model-pool-open": smartTab="models"; go("smart"); break;
+    case "model-pool-open": selectSmartPackage(id); smartTab="models"; go("smart"); break;
     case "load-plugin": loadPlugin(); break;
     case "joey-edit": editJoey(); break;
-    case "joey-open": smartTab="joey"; go("smart"); break;
+    case "joey-open": selectSmartPackage(id); smartTab="joey"; go("smart"); break;
   }
 });
 function showNavigation(expanded) {
@@ -905,10 +952,18 @@ dialog.addEventListener("submit", e => {
     return;
   }
   if (draft?.status==="待插件加载") return formError(form,"请在智能调度页面模拟加载上一笔变更后再保存。");
-  const values = Object.fromEntries(data);
-  for (const key of ["priority","threshold","bonus","penalty"]) values[key] = Number(values[key]);
-  const event = addEvent({model:"示例套餐",province:"套餐级",kind:"智能调度配置变更",reason:`更新 ${id} 的意图规则。`,status:"待插件加载"});
-  draft = {type,id,values,event:event.id,status:event.status};
+  const rule=rules.find(r=>r.id===id);
+  if (type!=="rule-add" && (!rule || (type==="rule-remove" && rule.id==="default"))) return;
+  const values = type==="rule-remove" ? rule : Object.fromEntries(data);
+  if (type!=="rule-remove") {
+    values.name=values.name.trim();
+    if (!values.name || rules.some(r=>r!==rule && r.name.toLowerCase()===values.name.toLowerCase())) return formError(form,"请填写唯一的意图名称。");
+    values.id=type==="rule-add" ? "intent-"+((activity[0]?.id || 0)+1) : id;
+    for (const key of ["priority","threshold","bonus","penalty"]) values[key] = Number(values[key]);
+  }
+  const verb=type==="rule-add" ? "新增" : type==="rule-remove" ? "删除" : "更新";
+  const event = addEvent({province:"套餐级",kind:"智能调度配置变更",reason:`${verb}意图规则 ${values.name}。`,status:"待插件加载"});
+  draft = {type,id:values.id,values,event:event.id,status:event.status};
   dialog.close();
   render();
   announce("配置已保存，等待插件加载");

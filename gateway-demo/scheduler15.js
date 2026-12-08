@@ -320,13 +320,14 @@ function globalOverview() {
       <td class="nowrap" data-flow-model="${p.id}">${modelFlow.length ? rateText(flowTpm(modelFlow)) : "—"}</td><td class="nowrap">${pct(p.baseline)}</td>
       <td>${allocation(p.live)}</td><td>${p.target ? `<strong class="nowrap">${pct(p.target)}</strong><small class="subtle">${pendingFor(p)?.status || "待发布"}</small>` : "—"}</td><td>${editBtn("查看","policy",p.id)}</td></tr>`;
   }).join("");
-  const recent = scopeActions.slice(0,3).map(e=>`<li><button type="button" data-action="event" data-id="${e.id}"><span class="event-line"><strong>${safe(e.kind)}</strong>${badge(e.status)}</span><span class="detail">${safe(e.model)}</span><small>${safe(e.at)} · ${scopeLabel(e.province)}</small></button></li>`).join("");
+  const recent = scopeActions.slice(0,4).map(e=>`<li><div><span class="event-line"><strong>${safe(e.kind)}</strong>${badge(e.status)}</span><small>${safe(e.model)} · ${safe(e.at)} · ${scopeLabel(e.province)}</small></div>${editBtn("查看详情","event",e.id)}</li>`).join("");
   return `<div class="overview-heading">${layoutHeader(action(schedulerTitle,"go","framework")+action("调度试算","simulate","",true))}</div>
-    <dl class="kpis global-metrics" aria-label="全局流量指标">${cards}</dl>${flowPanel()}
+    <section class="panel overview-metrics"><header class="panel-head"><h2>全局流量调度</h2></header>
+    <dl class="kpis global-metrics" aria-label="全局流量指标">${cards}</dl></section>${flowPanel()}
     <div class="dashboard overview-tail">
       <section class="panel"><header class="panel-head"><div><h2>模型流量与容灾配比</h2><p>当前确认配比与待发布目标按候选顺序展示。</p></div>${action("容灾策略","go","failover")}</header>
         ${wrapTable(["入口模型","运行状态","Token 吞吐","正常目标","当前确认","待发布","操作"],table || noRows(7,"当前范围暂无入口模型。"))}</section>
-      <section class="panel traffic-section"><header class="panel-head"><div><h2>最近调度事件</h2><p>按发生时间倒序</p></div>${editBtn("全部","go","events")}</header><ul class="event-list">${recent || '<li class="empty">当前范围暂无执行记录。</li>'}</ul></section>
+      <section class="panel traffic-section"><header class="panel-head"><div><h2>最近调度事件</h2><p>按发生时间倒序</p></div>${action("全部事件","go","events")}</header><ul class="event-list recent-flow-events">${recent || '<li class="empty">当前范围暂无执行记录。</li>'}</ul></section>
     </div>`;
 }
 
@@ -345,6 +346,16 @@ const affinityModes = {
 const v15Tabs = {context:"上下文调度",affinity:"缓存亲和调度",modality:"多模态调度"};
 let v15Tab = "context";
 let v15Search = "";
+let v15View = "list";
+let v15Target = "";
+let v15StartDate = "";
+const v15Week = ["周一","周二","周三","周四","周五","周六","周日"];
+const v15AllDay = {days:[0,1,2,3,4,5,6],start:"00:00",end:"00:00"};
+const routeSchedule = value => value?.schedule || v15AllDay;
+function scheduleLabel(schedule) {
+  const days = schedule.days.length===7 ? "每天" : schedule.days.map(day=>v15Week[day]).join("、");
+  return `${days} ${schedule.start}–${schedule.end==="00:00" ? "24:00" : schedule.end}`;
+}
 const demoCandidate = (name,range,mm,weight) => ({name,cluster:`outbound|80||${name}.example.invalid`,sweet_range:range,multimodal:mm,weight});
 function ruleConfig(model,names) {
   return {
@@ -374,20 +385,30 @@ const configurations = [
   {id:"general-l2-endpoints",kind:"route",province:"区域 B",target:"regional-l2",stable:1,current:{...ruleConfig("demo-general",["regional-text","regional-vision"]),tokenCacheEnabled:true},history:[]},
   ...deploymentTargets.filter(t=>!t.hintImport).map(t=>({id:"core:"+t.id,kind:"core",province:"all",target:t.id,stable:1,current:{enableRoutingKey:true,routingKeyMode:"preferSession"},history:[]})),
 ];
+configurations[1].current.schedule = {days:[0,2,4],start:"08:00",end:"20:00"};
+configurations[3].current.schedule = {days:[5,6],start:"00:00",end:"00:00"};
 const configFor = id => configurations.find(item=>item.id===id);
 const draftBadge = record => record.pending ? badge(record.pending.status) : record.draft ? badge("草稿") : badge("已生效");
 function frameworkPage() {
-  const core = v15Tab==="affinity" ? coreKeyPanel() : "";
+  const core = v15View!=="candidates" && v15Tab==="affinity" ? coreKeyPanel() : "";
   const descriptions = {
     context:"按 Token 区间打标，为候选端点配置甜点区间。可分别开启历史 Token 读取和响应 usage 回写。",
     affinity:"Core 生成路由键。Route 结合 Picker、亲和评分和端点权重选择上游。",
     modality:"按请求内容类型识别图像、音频、视频与文件，并根据端点的多模态能力参与评分。",
   };
   return layoutHeader() + `<div class="framework-page"><section class="panel table-panel">
-    <div class="tabs" aria-label="调度能力">${Object.entries(v15Tabs).map(([key,label])=>`<button type="button" data-action="v15-tab" data-id="${key}" aria-pressed="${key===v15Tab}">${label}</button>`).join("")}</div>
-    <p class="framework-copy">${descriptions[v15Tab]}</p>
-    <div class="toolbar">${action('<img src="assets/plus.svg" class="btn-icon" alt="">新建端点规则',"v15-new","",true)}
-      <div class="search-group"><input id="v15-search" type="search" aria-label="按规则或模型搜索" placeholder="按规则或模型搜索" value="${safe(v15Search)}">${action("搜索","v15-search")}</div></div>
+    <div class="tabs" aria-label="端点配置页">
+      <button type="button" data-action="v15-view" data-id="list" aria-pressed="${v15View!=="candidates"}">规则配置</button>
+      <button type="button" data-action="v15-view" data-id="candidates" aria-pressed="${v15View==="candidates"}">端点配置</button>
+    </div>
+    ${v15View==="candidates" ? "" : `<div class="framework-subtabs"><div class="flow-options" aria-label="调度能力">${Object.entries(v15Tabs).map(([key,label])=>`<button type="button" data-action="v15-tab" data-id="${key}" aria-pressed="${key===v15Tab}">${label}</button>`).join("")}</div><p>${descriptions[v15Tab]}</p></div>`}
+    <div class="toolbar framework-toolbar">
+      ${v15View==="candidates" ? "" : `${action('<img src="assets/plus.svg" class="btn-icon" alt="">新建端点规则',"v15-new","",true)}
+        <div class="flow-options" aria-label="规则视图">${[["list","列表"],["calendar","甘特图"]].map(([id,label])=>`<button type="button" data-action="v15-view" data-id="${id}" aria-pressed="${v15View===id}">${label}</button>`).join("")}</div>`}
+      <div class="search-group">
+        ${v15View==="calendar" ? `<label class="framework-date"><span>起始日期</span><input id="v15-start" type="date" min="2000-01-01" max="2099-12-25" value="${safe(v15StartDate || nowStamp().slice(0,10))}"></label>` : ""}
+        <select id="v15-target" aria-label="部署目标">${options(["",...deploymentTargets.map(t=>t.id)],v15Target,Object.fromEntries([["","全部网关"],...deploymentTargets.map(t=>[t.id,t.label])]))}</select>
+        <input id="v15-search" type="search" aria-label="按规则、模型或端点搜索" placeholder="搜索规则、模型或端点" value="${safe(v15Search)}">${action("搜索","v15-search")}</div></div>
     <div id="v15-results">${v15Rows()}</div>
   </section>${core}</div>`;
 }
@@ -399,15 +420,48 @@ function v15Summary(draft) {
 }
 function v15Rows() {
   const q = v15Search.toLowerCase().trim();
-  const records = visible(configurations).filter(r=>r.kind==="route" && [r.id,r.current?.model,r.draft?.model].some(v=>v?.toLowerCase().includes(q)));
+  const records = visible(configurations).filter(r=>r.kind==="route" && (!v15Target || r.target===v15Target) &&
+    [r.id,r.current?.model,r.draft?.model,...(r.draft || r.current).candidates.map(c=>c.name)].some(v=>v?.toLowerCase().includes(q)));
+  if (v15View==="calendar") return v15Calendar(records);
+  if (v15View==="candidates") return v15CandidateRows(records,q);
   const rows = records.map(r=>{
     const v = r.draft || r.current;
     return `<tr><td><strong>${safe(r.id)}</strong><small class="subtle">${safe(v.model)}</small></td>
       <td>${deployment(r).label}<small class="subtle">${scopeLabel(r.province)} · ${deployment(r).hintImport ? "复用一级提示" : "端点阶段"}</small></td><td>${v15Summary(v)}</td>
       <td>${draftBadge(r)}<small class="subtle">${r.stable ? "生效版本 v"+r.stable : "待首次生效"}</small></td>
+      <td>${safe(scheduleLabel(routeSchedule(v)))}</td><td><div class="candidate-tags">${v.candidates.slice(0,2).map(c=>`<span>${safe(c.name)}</span>`).join("")}${v.candidates.length>2 ? `<span>+${v.candidates.length-2}</span>` : ""}</div></td>
       <td><div class="actions">${editBtn("配置","v15-edit",r.id)} ${editBtn("版本记录","v15-history",r.id)}</div></td></tr>`;
   }).join("");
-  return wrapTable(["规则 / 匹配模型","部署目标","配置摘要","生效状态","操作"],rows || noRows(5,"当前范围暂无匹配的端点规则。"));
+  return wrapTable(["规则 / 匹配模型","部署目标","配置摘要","生效状态","规则生效时间","端点候选","操作"],rows || noRows(7,"当前范围暂无匹配的端点规则。"));
+}
+function v15CandidateRows(records,q) {
+  const rows = records.flatMap(record=>{
+    const value=record.draft || record.current;
+    return value.candidates.filter(c=>[record.id,value.model,c.name].some(text=>text.toLowerCase().includes(q))).map(c=>`<tr>
+      <td><strong>${safe(c.name)}</strong><small class="subtle">${safe(value.model)} · ${safe(record.id)}</small></td>
+      <td class="mono">${safe(c.cluster)}</td><td>${safe(deployment(record).label)}</td><td>${c.weight}</td>
+      <td>${c.multimodal ? badge("支持多模态") : "文本"}</td><td>${c.sweet_range.some(Boolean) ? c.sweet_range.join("–") : "不限"}</td>
+      <td>${editBtn("编辑候选端点","v15-edit-candidates",record.id)}</td></tr>`);
+  }).join("");
+  return wrapTable(["端点 / 匹配模型","目标 Cluster","部署目标","基础权重","支持能力","甜点区间","操作"],rows || noRows(7,"当前范围暂无匹配的候选端点。"));
+}
+function v15Calendar(records) {
+  if (!records.length) return '<p class="empty">当前范围暂无匹配的端点规则。</p>';
+  const first = new Date((v15StartDate || nowStamp().slice(0,10))+"T00:00:00Z");
+  const days = Array.from({length:7},(_,i)=>new Date(first.getTime()+i*86400000));
+  const minutes = time => Number(time.slice(0,2))*60 + Number(time.slice(3));
+  const rows = records.map(record=>{
+    const value = record.current || record.draft;
+    const schedule = routeSchedule(value);
+    const label = scheduleLabel(schedule);
+    const start = minutes(schedule.start);
+    const end = minutes(schedule.end) || 1440;
+    return `<div class="rule-calendar-row"><div class="rule-calendar-name"><strong>${safe(record.id)}</strong><small>${safe(value.model)} · ${safe(label)}</small></div>
+      ${days.map(day=>`<div class="rule-calendar-cell">${schedule.days.includes((day.getUTCDay()+6)%7) ?
+        `<button type="button" data-action="v15-review" data-id="${safe(record.id)}" class="rule-calendar-bar" data-capability="${v15Tab}" data-pending="${!record.current}" style="--start:${start/14.4}%;--length:${(end-start)/14.4}%" aria-label="${safe(record.id+" · "+day.toISOString().slice(0,10)+" · "+label)}" title="${safe(label)}"><span>${safe(record.id)}</span></button>` : ""}</div>`).join("")}</div>`;
+  }).join("");
+  return `<div class="rule-calendar-scroll" tabindex="0" aria-label="未来七日规则窗口"><div class="rule-calendar"><div class="rule-calendar-row rule-calendar-head"><div>规则 <small>${records.length} 条</small></div>
+    ${days.map(day=>`<div>${day.toISOString().slice(5,10)} ${v15Week[(day.getUTCDay()+6)%7]}<small>00:00　　12:00　　24:00</small></div>`).join("")}</div>${rows}</div></div>`;
 }
 function coreKeyPanel() {
   const rows = visible(configurations).filter(r=>r.kind==="core").map(r=>`<tr>
@@ -481,7 +535,7 @@ function candidateControls(c) {
   return configSection("端点候选",`<div id="candidate-list">${c.candidates.map(candidateFields).join("")}</div>
     <div>${action("添加端点","v15-add-candidate")}</div><small class="subtle">甜点区间影响评分。新增或变更端点时，以资源目录中的 Cluster 为准。</small>`);
 }
-function v15Edit(record) {
+function v15Edit(record, candidatesOnly = false) {
   if (record?.pending) return v15Review(record);
   const existing = record?.draft || record?.current;
   const target = record && deployment(record);
@@ -504,16 +558,27 @@ function v15Edit(record) {
   const info = configSection("规则匹配",`${targetField}${scopeField}${record ? "" : v15Text("规则名称","ruleName","","route.routeRules[].name")}
     ${target?.hintImport ? pair("调度提示","复用一级网关生成的标签") : ""}
     ${pair("阶段","端点 · stage: endpoint")}${v15Text("匹配最终模型","finalModel",c.model,"match.models · final_model")}`);
+  if (candidatesOnly) {
+    showDrawer("编辑候选端点",record.id,`<input type="hidden" name="finalModel" value="${safe(c.model)}">${candidateControls(c)}${error}`,
+      action("取消","close")+submit("保存草稿"),"v15-edit:"+record.id);
+    return;
+  }
+  const schedule=routeSchedule(c);
+  const timing=configSection("规则生效时间",`<fieldset class="rule-weekdays"><legend>重复日期</legend>${v15Week.map((label,day)=>
+    `<label><input type="checkbox" name="scheduleDay" value="${day}" ${schedule.days.includes(day) ? "checked" : ""}>${label}</label>`).join("")}</fieldset>
+    <div class="config-fields"><label class="form-field"><span>开始时间</span><input type="time" name="scheduleStart" value="${schedule.start}" required></label>
+    <label class="form-field"><span>结束时间</span><input type="time" name="scheduleEnd" value="${schedule.end}" required></label></div><small class="subtle">北京时间（UTC+8） · 结束时间 00:00 表示当天 24:00。此窗口用于原型展示。</small>`);
   const context = !record || v15Tab==="context" ? contextControls(c,target) : "";
   const affinity = !record || v15Tab==="affinity" ? affinityControls(c,target) : "";
   const modality = !record || v15Tab==="modality" ? modalityControls(c) : "";
   const candidates = v15Tab!=="affinity" || !record ? candidateControls(c) : "";
-  const body = info + context + affinity + modality + candidates + error;
+  const body = info + timing + context + affinity + modality + candidates + error;
   showDrawer(record ? "配置"+v15Tabs[v15Tab] : "新建端点规则","ExtProc Route Sidecar",body,
     action("取消","close")+submit("保存草稿"),record ? "v15-edit:"+record.id : "v15-new");
 }
 function updateRouteFields(previous,form,data) {
   const value = {...previous,model:data.get("finalModel").trim()};
+  if (data.has("scheduleStart")) value.schedule = {days:data.getAll("scheduleDay").map(Number),start:data.get("scheduleStart"),end:data.get("scheduleEnd")};
   const updateNumbers = names => {
     for (const name of names) if (data.has(name)) value[name]=Number(data.get(name));
   };
@@ -540,6 +605,8 @@ function updateRouteFields(previous,form,data) {
 }
 function validateRouteConfig(record,c) {
   if (!c.model) return "请填写匹配的最终模型。";
+  const schedule=routeSchedule(c);
+  if (!schedule.days.length || (schedule.end!=="00:00" && schedule.end<=schedule.start)) return "请选择重复日期，结束时间须晚于开始时间。";
   if (configurations.some(r=>r!==record && r.kind==="route" && deployment(r).id===deployment(record).id &&
       [r.current?.model,r.draft?.model].includes(c.model))) return "该网关存在相同最终模型规则，请编辑已有规则。";
   if (c.tokenMax && c.tokenMax<c.tokenMin) return "Token 上界应大于或等于下界。";
@@ -589,6 +656,7 @@ function v15Review(record) {
   const body = configSection("发布影响范围",`${pair("部署目标",target.label)}
     ${pair("当前生效版本",record.stable ? "v"+record.stable : "无")}
     ${pair("变更状态",draftBadge(record))}
+    ${record.kind==="route" ? pair("规则窗口 · 北京时间",safe(scheduleLabel(routeSchedule(changes || before)))) : ""}
     ${changes ? pair("变更字段",safe(changeSummary(record))) : ""}
     <small class="subtle">原型模拟网关加载回执。配置预览展示此条规则的字段，发布到真实环境前应对完整 ConfigMap 运行 configlint。</small>`)
     + (changes ? configSection("待发布配置",preview(record,changes,"change-after")) : "")
@@ -658,6 +726,12 @@ function onFrameworkAction(op,id) {
     main.querySelector(`[data-action="v15-tab"][data-id="${id}"]`)?.focus();
     return;
   }
+  if (op==="v15-view") {
+    v15View=id;
+    render();
+    main.querySelector(`[data-action="v15-view"][data-id="${id}"]`)?.focus();
+    return;
+  }
   if (op==="v15-search") {
     v15Search=document.querySelector("#v15-search").value;
     document.querySelector("#v15-results").innerHTML=v15Rows();
@@ -681,6 +755,7 @@ function onFrameworkAction(op,id) {
   const record=configFor(key);
   if (!record) return;
   if (op==="v15-edit") return v15Edit(record);
+  if (op==="v15-edit-candidates") return v15Edit(record,true);
   if (op==="v15-review") return v15Review(record);
   if (op==="v15-history") return v15History(record);
   if (op==="v15-view-version" || op==="v15-rollback") {
@@ -725,5 +800,12 @@ document.addEventListener("keydown",event=>{
     event.preventDefault();
     onFrameworkAction("v15-search","");
   }
+});
+document.addEventListener("change",event=>{
+  const {id,value}=event.target;
+  if (id==="v15-target") v15Target=value;
+  else if (id==="v15-start" && event.target.validity.valid) v15StartDate=value;
+  else return;
+  document.querySelector("#v15-results").innerHTML=v15Rows();
 });
 
